@@ -89,10 +89,18 @@ router.post("/payroll/generate", protect, authorize("SUPER_ADMIN", "ADMIN", "HR"
         sql`to_char(${attendanceTable.date}::date, 'YYYY-MM') = ${month}`
       ));
 
-    const presentDays = attRows.filter((a) => ["Present", "WFH", "Outdoor Duty"].includes(a.status)).length;
-    const halfDays = attRows.filter((a) => a.status === "Half Day").length;
-    const lopDays = attRows.filter((a) => a.status === "Absent").length;
+    let presentDays = 0;
+    let halfDays = 0;
+    let lopDays = 0;
     const workingDays = 26;
+
+    if (attRows.length === 0) {
+      presentDays = 26;
+    } else {
+      presentDays = attRows.filter((a) => ["Present", "WFH", "Outdoor Duty"].includes(a.status)).length;
+      halfDays = attRows.filter((a) => a.status === "Half Day").length;
+      lopDays = attRows.filter((a) => a.status === "Absent").length;
+    }
 
     const ratio = (presentDays + halfDays * 0.5) / workingDays;
     const basic = structure.basic * ratio;

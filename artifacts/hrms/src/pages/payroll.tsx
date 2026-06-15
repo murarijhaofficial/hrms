@@ -42,6 +42,7 @@ export default function PayrollPage() {
     employeeId: "", basic: "", hra: "", specialAllowance: "", conveyance: "",
     medicalAllowance: "", effectiveFrom: format(new Date(), "yyyy-MM-dd")
   });
+  const [selectedPayslip, setSelectedPayslip] = useState<any | null>(null);
 
   const { data: payroll } = useListPayroll({ month });
   const { data: structures } = useListSalaryStructures();
@@ -138,13 +139,23 @@ export default function PayrollPage() {
                       <TableCell>₹{Number(p.totalDeductions).toLocaleString()}</TableCell>
                       <TableCell className="font-semibold text-success">₹{Number(p.netSalary).toLocaleString()}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className={
-                          p.status === "PAID" ? "bg-success/10 text-success border-success/20" :
-                          p.status === "PROCESSED" ? "bg-primary/10 text-primary border-primary/20" :
-                          "bg-muted text-muted-foreground"
-                        }>
-                          {p.status}
-                        </Badge>
+                        <div className="flex items-center gap-3">
+                          <Badge variant="outline" className={
+                            p.status === "PAID" ? "bg-success/10 text-success border-success/20" :
+                            p.status === "PROCESSED" ? "bg-primary/10 text-primary border-primary/20" :
+                            "bg-muted text-muted-foreground"
+                          }>
+                            {p.status}
+                          </Badge>
+                          <Button
+                            variant="link"
+                            size="sm"
+                            className="h-auto p-0 text-xs font-semibold text-primary underline decoration-primary/50 underline-offset-2 hover:text-primary/80"
+                            onClick={() => setSelectedPayslip(p)}
+                          >
+                            View Payslip
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   )) : (
@@ -274,6 +285,314 @@ export default function PayrollPage() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Payslip Preview Dialog */}
+      <Dialog open={!!selectedPayslip} onOpenChange={(open) => !open && setSelectedPayslip(null)}>
+        <DialogContent className="max-w-2xl max-h-[95vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Payslip Preview</DialogTitle>
+          </DialogHeader>
+
+          {selectedPayslip && (() => {
+            const emp = employees?.find((e: any) => e.id === selectedPayslip.employeeId);
+            const empName = emp ? `${emp.firstName} ${emp.lastName}` : `EMP #${selectedPayslip.employeeId}`;
+            return (
+              <>
+                {/* Printable Wrapper */}
+                <div
+                  className="border rounded-lg p-6 bg-card text-card-foreground shadow-sm max-w-2xl mx-auto my-2"
+                  id={`payslip-content-${selectedPayslip.id}`}
+                >
+                  {/* Payslip Header */}
+                  <div className="flex justify-between items-start border-b pb-4 mb-4">
+                    <div>
+                      <h3 className="text-xl font-bold tracking-tight text-primary">INNOVEN GLOBAL</h3>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">Innoven Global Core System Ltd.</p>
+                      <p className="text-[10px] text-muted-foreground">Plot No. 42, Knowledge Park III, Greater Noida</p>
+                    </div>
+                    <div className="text-right">
+                      <h4 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Payslip</h4>
+                      <p className="text-sm font-bold text-foreground mt-1">
+                        {format(new Date(selectedPayslip.month + "-02"), "MMMM yyyy")}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">Payslip ID: #PAY-{selectedPayslip.id}</p>
+                    </div>
+                  </div>
+
+                  {/* Employee Info Grid */}
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-[11px] border-b pb-4 mb-4">
+                    <div className="space-y-1">
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Employee Name:</span>
+                        <span className="font-medium text-foreground">{empName}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Employee ID:</span>
+                        <span className="font-medium text-foreground">{emp?.employeeId || "—"}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Department:</span>
+                        <span className="font-medium text-foreground">{emp?.departmentName || "General"}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Designation:</span>
+                        <span className="font-medium text-foreground">
+                          {emp?.designationName || emp?.role || "Desk Employee"}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Bank Name:</span>
+                        <span className="font-medium text-foreground">{emp?.bankName || "—"}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Bank Account:</span>
+                        <span className="font-medium text-foreground">{emp?.bankAccount || "—"}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">IFSC Code:</span>
+                        <span className="font-medium text-foreground">{emp?.ifscCode || "—"}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">PAN:</span>
+                        <span className="font-medium text-foreground">{emp?.panNumber || "—"}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Attendance Info Grid */}
+                  <div className="bg-muted/30 rounded-md p-2.5 mb-4 text-[11px] grid grid-cols-4 gap-4 text-center border">
+                    <div>
+                      <div className="text-muted-foreground font-medium">Working Days</div>
+                      <div className="text-xs font-semibold mt-0.5">26</div>
+                    </div>
+                    <div>
+                      <div className="text-muted-foreground font-medium">Present Days</div>
+                      <div className="text-xs font-semibold text-blue-600 mt-0.5">{selectedPayslip.presentDays}</div>
+                    </div>
+                    <div>
+                      <div className="text-muted-foreground font-medium">Half Days</div>
+                      <div className="text-xs font-semibold text-amber-600 mt-0.5">{selectedPayslip.halfDays}</div>
+                    </div>
+                    <div>
+                      <div className="text-muted-foreground font-medium">LOP Days</div>
+                      <div className="text-xs font-semibold text-destructive mt-0.5">{selectedPayslip.lopDays}</div>
+                    </div>
+                  </div>
+
+                  {/* Earnings & Deductions Tables */}
+                  <div className="grid grid-cols-2 gap-4 border rounded-md overflow-hidden text-[11px]">
+                    {/* Earnings Column */}
+                    <div className="border-r">
+                      <div className="bg-muted px-3 py-1.5 font-bold border-b text-foreground">Earnings</div>
+                      <div className="divide-y">
+                        <div className="flex justify-between px-3 py-1.5">
+                          <span>Basic Salary</span>
+                          <span className="font-medium">₹{Number(selectedPayslip.basic).toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between px-3 py-1.5">
+                          <span>HRA</span>
+                          <span className="font-medium">₹{Number(selectedPayslip.hra).toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between px-3 py-1.5">
+                          <span>Conveyance</span>
+                          <span className="font-medium">₹{Number(selectedPayslip.conveyance).toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between px-3 py-1.5">
+                          <span>Special Allowance</span>
+                          <span className="font-medium">₹{Number(selectedPayslip.specialAllowance).toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between px-3 py-1.5">
+                          <span>Bonus</span>
+                          <span className="font-medium">₹{Number(selectedPayslip.bonus).toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between px-3 py-1.5">
+                          <span>Incentives</span>
+                          <span className="font-medium">₹{Number(selectedPayslip.incentives).toLocaleString()}</span>
+                        </div>
+                      </div>
+                    </div>
+                    {/* Deductions Column */}
+                    <div>
+                      <div className="bg-muted px-3 py-1.5 font-bold border-b text-foreground">Deductions</div>
+                      <div className="divide-y">
+                        <div className="flex justify-between px-3 py-1.5">
+                          <span>PF Deduction</span>
+                          <span className="font-medium">₹{Number(selectedPayslip.pfDeduction).toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between px-3 py-1.5">
+                          <span>ESI Deduction</span>
+                          <span className="font-medium">₹{Number(selectedPayslip.esiDeduction).toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between px-3 py-1.5">
+                          <span>TDS Deduction</span>
+                          <span className="font-medium">₹{Number(selectedPayslip.tdsDeduction).toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between px-3 py-1.5">
+                          <span>Professional Tax</span>
+                          <span className="font-medium">₹{Number(selectedPayslip.professionalTax).toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between px-3 py-1.5 text-transparent select-none">
+                          <span>Placeholder</span>
+                          <span>—</span>
+                        </div>
+                        <div className="flex justify-between px-3 py-1.5 text-transparent select-none">
+                          <span>Placeholder</span>
+                          <span>—</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Totals Grid */}
+                  <div className="grid grid-cols-2 gap-4 text-[11px] mt-3 border-b pb-3 font-semibold">
+                    <div className="flex justify-between px-3">
+                      <span>Total Earnings (Gross)</span>
+                      <span>₹{Number(selectedPayslip.grossSalary).toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between px-3">
+                      <span>Total Deductions</span>
+                      <span>₹{Number(selectedPayslip.totalDeductions).toLocaleString()}</span>
+                    </div>
+                  </div>
+
+                  {/* Net Salary Area */}
+                  <div className="flex justify-between items-center bg-primary/5 rounded-md p-3.5 mt-4 border border-primary/20">
+                    <div className="max-w-[70%]">
+                      <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider block">
+                        Net Salary Payout
+                      </span>
+                      <span className="text-[10px] font-semibold text-muted-foreground mt-0.5 block leading-tight">
+                        In Words: <span className="text-foreground capitalize">{numberToWords(selectedPayslip.netSalary)}</span>
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-xl font-bold text-success">
+                        ₹{Number(selectedPayslip.netSalary).toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <DialogFooter className="sm:justify-between gap-2 mt-4">
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => handleDownloadPDF(selectedPayslip, emp)}
+                    >
+                      Download PDF
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => handlePrint(selectedPayslip)}
+                    >
+                      Print
+                    </Button>
+                  </div>
+                  <Button type="button" onClick={() => setSelectedPayslip(null)}>
+                    Close
+                  </Button>
+                </DialogFooter>
+              </>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+function numberToWords(num: number): string {
+  const a = [
+    "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
+    "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"
+  ];
+  const b = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+
+  const convert = (n: number): string => {
+    if (n < 20) return a[n];
+    if (n < 100) return b[Math.floor(n / 10)] + (n % 10 !== 0 ? " " + a[n % 10] : "");
+    if (n < 1000) return a[Math.floor(n / 100)] + " Hundred" + (n % 100 !== 0 ? " and " + convert(n % 100) : "");
+    if (n < 100000) return convert(Math.floor(n / 1000)) + " Thousand" + (n % 1000 !== 0 ? " " + convert(n % 1000) : "");
+    if (n < 10000000) return convert(Math.floor(n / 100000)) + " Lakh" + (n % 100000 !== 0 ? " " + convert(n % 100000) : "");
+    return convert(Math.floor(n / 10000000)) + " Crore" + (n % 10000000 !== 0 ? " " + convert(n % 10000000) : "");
+  };
+
+  const integerPart = Math.floor(num);
+  if (integerPart === 0) return "Zero Rupees";
+  return convert(integerPart) + " Rupees Only";
+}
+
+const handleDownloadPDF = async (p: any, employee: any) => {
+  if (!(window as any).html2pdf) {
+    const script = document.createElement("script");
+    script.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
+    script.async = true;
+    document.body.appendChild(script);
+    await new Promise((resolve) => {
+      script.onload = resolve;
+    });
+  }
+
+  const element = document.getElementById(`payslip-content-${p.id}`);
+  if (!element) return;
+
+  const opt = {
+    margin: 12,
+    filename: `Payslip_${employee?.firstName || "Employee"}_${p.month}.pdf`,
+    image: { type: "jpeg", quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true, logging: false },
+    jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+  };
+
+  (window as any).html2pdf().from(element).set(opt).save();
+};
+
+const handlePrint = (p: any) => {
+  const element = document.getElementById(`payslip-content-${p.id}`);
+  if (!element) return;
+  
+  const printWindow = window.open("", "_blank");
+  if (!printWindow) return;
+  
+  let stylesHtml = "";
+  document.querySelectorAll("style, link[rel='stylesheet']").forEach((node) => {
+    stylesHtml += node.outerHTML;
+  });
+
+  printWindow.document.write(`
+    <html>
+      <head>
+        <title>Payslip - ${p.month}</title>
+        ${stylesHtml}
+        <style>
+          body {
+            background-color: white !important;
+            color: black !important;
+            padding: 30px;
+          }
+          @media print {
+            .no-print { display: none !important; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="w-full max-w-3xl mx-auto">
+          ${element.innerHTML}
+        </div>
+        <script>
+          setTimeout(() => {
+            window.print();
+            window.close();
+          }, 500);
+        </script>
+      </body>
+    </html>
+  `);
+  printWindow.document.close();
+};
