@@ -4,7 +4,22 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
-import { db, usersTable, employeesTable, departmentsTable, pool } from "@workspace/db";
+import {
+  db,
+  usersTable,
+  employeesTable,
+  departmentsTable,
+  pool,
+  attendanceTable,
+  locationTracksTable,
+  salaryStructuresTable,
+  payrollTable,
+  leavesTable,
+  leaveBalancesTable,
+  expensesTable,
+  visitsTable,
+  notificationsTable,
+} from "@workspace/db";
 import { protect, authorize, type UserRole, USER_ROLES } from "../middlewares/auth.js";
 import { generateUserId, generateEmployeeId } from "../lib/employee-id.js";
 
@@ -325,8 +340,43 @@ router.delete(
       if (isNaN(id)) { res.status(400).json({ message: "Invalid user id" }); return; }
       if (req.user!.userId === id) { res.status(400).json({ message: "You cannot delete your own account" }); return; }
 
-      const [user] = await db.delete(usersTable).where(eq(usersTable.id, id)).returning({ id: usersTable.id });
-      if (!user) { res.status(404).json({ message: "User not found" }); return; }
+      const [targetUser] = await db
+        .select({ employeeId: usersTable.employeeId })
+        .from(usersTable)
+        .where(eq(usersTable.id, id));
+
+      if (!targetUser) {
+        res.status(404).json({ message: "User not found" });
+        return;
+      }
+
+      await db.transaction(async (tx) => {
+        // If there is a linked employee, delete all employee-related data cascadingly
+        if (targetUser.employeeId) {
+          // Set managerId to null for reporting subordinates
+          await tx
+            .update(employeesTable)
+            .set({ managerId: null })
+            .where(eq(employeesTable.managerId, targetUser.employeeId));
+
+          // Delete from all tables referencing this employee
+          await tx.delete(attendanceTable).where(eq(attendanceTable.employeeId, targetUser.employeeId));
+          await tx.delete(locationTracksTable).where(eq(locationTracksTable.employeeId, targetUser.employeeId));
+          await tx.delete(salaryStructuresTable).where(eq(salaryStructuresTable.employeeId, targetUser.employeeId));
+          await tx.delete(payrollTable).where(eq(payrollTable.employeeId, targetUser.employeeId));
+          await tx.delete(leavesTable).where(eq(leavesTable.employeeId, targetUser.employeeId));
+          await tx.delete(leaveBalancesTable).where(eq(leaveBalancesTable.employeeId, targetUser.employeeId));
+          await tx.delete(expensesTable).where(eq(expensesTable.employeeId, targetUser.employeeId));
+          await tx.delete(visitsTable).where(eq(visitsTable.employeeId, targetUser.employeeId));
+          await tx.delete(notificationsTable).where(eq(notificationsTable.employeeId, targetUser.employeeId));
+
+          // Delete the employee record itself
+          await tx.delete(employeesTable).where(eq(employeesTable.id, targetUser.employeeId));
+        }
+
+        // Delete the user record
+        await tx.delete(usersTable).where(eq(usersTable.id, id));
+      });
 
       res.sendStatus(204);
     } catch (err: unknown) {

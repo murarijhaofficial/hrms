@@ -81,7 +81,8 @@ export function SearchableEmployeeSelect({
             <button
               type="button"
               className="w-full text-left px-3 py-2 text-sm rounded-sm hover:bg-accent hover:text-accent-foreground transition-colors font-medium"
-              onClick={() => {
+              onMouseDown={(e) => {
+                e.preventDefault();
                 onValueChange("all");
                 setSearch("");
                 setIsOpen(false);
@@ -98,7 +99,8 @@ export function SearchableEmployeeSelect({
                 key={emp.id}
                 type="button"
                 className="w-full text-left px-3 py-2 text-sm rounded-sm hover:bg-accent hover:text-accent-foreground transition-colors flex items-center justify-between"
-                onClick={() => {
+                onMouseDown={(e) => {
+                  e.preventDefault();
                   onValueChange(emp.id.toString());
                   setSearch(`${emp.firstName} ${emp.lastName}`);
                   setIsOpen(false);

@@ -1,5 +1,7 @@
 import { type Request, type Response, type NextFunction } from "express";
 import jwt from "jsonwebtoken";
+import { db, usersTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
 
 // ── Roles — exactly matching hrms-backend ────────────────────────────────────
 export const USER_ROLES = [
@@ -52,7 +54,7 @@ function getJwtSecret(): string {
 // ── protect ───────────────────────────────────────────────────────────────────
 // Verifies JWT, attaches decoded user to req.user
 // Named `protect` matching hrms-backend convention
-export function protect(req: Request, res: Response, next: NextFunction): void {
+export async function protect(req: Request, res: Response, next: NextFunction): Promise<void> {
   const token = req.headers.authorization?.split(" ")[1];
 
   if (!token) {
@@ -62,6 +64,18 @@ export function protect(req: Request, res: Response, next: NextFunction): void {
 
   try {
     const decoded = jwt.verify(token, getJwtSecret()) as AuthPayload;
+
+    // Fetch user from DB to make sure they exist and are active
+    const [dbUser] = await db
+      .select({ id: usersTable.id, isActive: usersTable.isActive })
+      .from(usersTable)
+      .where(eq(usersTable.id, decoded.userId));
+
+    if (!dbUser || !dbUser.isActive) {
+      res.status(401).json({ message: "User account is disabled or deleted." });
+      return;
+    }
+
     req.user = decoded;
     next();
   } catch (err) {

@@ -140,15 +140,19 @@ export function SmartAttendanceModal({
         audio: false,
       });
       streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.play();
-      }
       setCameraActive(true);
-    } catch {
+    } catch (err) {
+      console.error("Camera access error:", err);
       setCameraError(true);
     }
   }, []);
+
+  useEffect(() => {
+    if (cameraActive && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      videoRef.current.play().catch((err) => console.error("Error playing video:", err));
+    }
+  }, [cameraActive]);
 
   const capturePhoto = useCallback(() => {
     if (videoRef.current && canvasRef.current) {
@@ -332,7 +336,7 @@ export function SmartAttendanceModal({
             {cameraActive && (
               <div className="space-y-3">
                 <div className="relative rounded-lg overflow-hidden bg-black aspect-video">
-                  <video ref={videoRef} className="w-full h-full object-cover" muted playsInline />
+                  <video ref={videoRef} className="w-full h-full object-cover" muted playsInline autoPlay />
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                     <div className="border-2 border-white/50 rounded-full w-32 h-32 opacity-50" />
                   </div>

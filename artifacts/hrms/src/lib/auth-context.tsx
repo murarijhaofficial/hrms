@@ -54,7 +54,16 @@ export function authFetch(input: RequestInfo | URL, init: RequestInit = {}): Pro
   if (_apiBaseUrl && typeof input === "string" && input.startsWith("/")) {
     input = `${_apiBaseUrl}${input}`;
   }
-  return fetch(input, { ...init, headers });
+  return fetch(input, { ...init, headers }).then((res) => {
+    if (res.status === 401) {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+      if (typeof window !== "undefined") {
+        window.location.reload();
+      }
+    }
+    return res;
+  });
 }
 
 // ── Provider ──────────────────────────────────────────────────────────────────

@@ -221,6 +221,8 @@ export default function UsersPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: USERS_KEY });
+      queryClient.invalidateQueries({ queryKey: ["/api/employees"], exact: false });
+      queryClient.refetchQueries({ queryKey: ["/api/employees"], exact: false });
       setDeleteId(null);
       toast({ title: "User deleted" });
     },

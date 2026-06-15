@@ -364,6 +364,13 @@ export async function customFetch<T = unknown>(
 
   if (!response.ok) {
     const errorData = await parseErrorBody(response, method);
+    if (response.status === 401) {
+      localStorage.removeItem("hrms_token");
+      localStorage.removeItem("hrms_user");
+      if (typeof window !== "undefined") {
+        window.location.reload();
+      }
+    }
     throw new ApiError(response, errorData, requestInfo);
   }
 

@@ -197,10 +197,11 @@ export default function Tracking() {
 
   const isManager = user?.role === "MANAGER" || user?.role === "TEAM_LEADER";
 
-  // Managers only see their direct reports in the dropdown
+  // Managers only see their direct reports in the dropdown, filtered to Field Executives
+  const fieldEmployees = employees.filter((e) => e.role === "Field Executive");
   const selectableEmployees = isManager && user?.employeeId
-    ? employees.filter((e) => (e as any).managerId === user.employeeId)
-    : employees;
+    ? fieldEmployees.filter((e) => (e as any).managerId === user.employeeId)
+    : fieldEmployees;
 
   // Managers only see their team's live locations on the map
   const teamIds = isManager && user?.employeeId
@@ -217,9 +218,16 @@ export default function Tracking() {
     { query: { queryKey: empId ? ["visit-summary", empId, date] : ["visit-summary", date] } }
   );
 
-  // Filter locations: by selected employee, then by team if manager
+  // Filter locations: by selected employee, then by team if manager, and only include Field Executives
   const visibleLocations = (() => {
     let locs = liveLocations as LiveLocation[];
+    
+    // Filter to only include Field Executives
+    locs = locs.filter((l) => {
+      const emp = employees.find((e) => e.id === l.employeeId);
+      return emp?.role === "Field Executive";
+    });
+
     // Managers only see their team
     if (teamIds) locs = locs.filter((l) => teamIds.has(l.employeeId));
     // Further filter by selected employee
@@ -227,7 +235,7 @@ export default function Tracking() {
     return locs;
   })();
 
-  const activeCount = liveLocations.filter((l) => l.isActive).length;
+  const activeCount = visibleLocations.filter((l) => l.isActive).length;
 
   // Auto-refresh live locations every 2 minutes
   useEffect(() => {

@@ -148,6 +148,67 @@ async function main() {
   console.log("\n🌱  HRMS Seed Script");
   console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n");
 
+  // Purge/clean up all employees and data EXCEPT system accounts we want to keep
+  await pool.query(`
+    DELETE FROM attendance WHERE employee_id NOT IN (
+      SELECT id FROM employees WHERE email IN ('hr@allviewindia.com', 'manager@allviewindia.com')
+    )
+  `);
+  await pool.query(`
+    DELETE FROM location_tracks WHERE employee_id NOT IN (
+      SELECT id FROM employees WHERE email IN ('hr@allviewindia.com', 'manager@allviewindia.com')
+    )
+  `);
+  await pool.query(`
+    DELETE FROM salary_structures WHERE employee_id NOT IN (
+      SELECT id FROM employees WHERE email IN ('hr@allviewindia.com', 'manager@allviewindia.com')
+    )
+  `);
+  await pool.query(`
+    DELETE FROM payroll WHERE employee_id NOT IN (
+      SELECT id FROM employees WHERE email IN ('hr@allviewindia.com', 'manager@allviewindia.com')
+    )
+  `);
+  await pool.query(`
+    DELETE FROM leaves WHERE employee_id NOT IN (
+      SELECT id FROM employees WHERE email IN ('hr@allviewindia.com', 'manager@allviewindia.com')
+    )
+  `);
+  await pool.query(`
+    DELETE FROM leave_balances WHERE employee_id NOT IN (
+      SELECT id FROM employees WHERE email IN ('hr@allviewindia.com', 'manager@allviewindia.com')
+    )
+  `);
+  await pool.query(`
+    DELETE FROM expenses WHERE employee_id NOT IN (
+      SELECT id FROM employees WHERE email IN ('hr@allviewindia.com', 'manager@allviewindia.com')
+    )
+  `);
+  await pool.query(`
+    DELETE FROM visits WHERE employee_id NOT IN (
+      SELECT id FROM employees WHERE email IN ('hr@allviewindia.com', 'manager@allviewindia.com')
+    )
+  `);
+  await pool.query(`
+    DELETE FROM notifications WHERE employee_id NOT IN (
+      SELECT id FROM employees WHERE email IN ('hr@allviewindia.com', 'manager@allviewindia.com')
+    )
+  `);
+  await pool.query(`
+    UPDATE employees SET manager_id = null WHERE manager_id NOT IN (
+      SELECT id FROM employees WHERE email IN ('hr@allviewindia.com', 'manager@allviewindia.com')
+    )
+  `);
+  await pool.query(`
+    DELETE FROM users WHERE employee_id IS NOT NULL AND employee_id NOT IN (
+      SELECT id FROM employees WHERE email IN ('hr@allviewindia.com', 'manager@allviewindia.com')
+    )
+  `);
+  await pool.query(`
+    DELETE FROM employees WHERE email NOT IN ('hr@allviewindia.com', 'manager@allviewindia.com')
+  `);
+  console.log("🧹 Cleaned up non-essential employees and their related data from the database.");
+
   // ────────────────────────────────────────────────────────────────────────────
   // STEP 1 — Login users
   //
@@ -262,84 +323,6 @@ async function main() {
     designationId: ctoId,
     branch: "Noida",
   });
-
-  // Regular employees (no login accounts by default — HR can add them via app)
-  await upsertEmployee({
-    employeeId: "ENG-002",
-    firstName: "Sneha", lastName: "Gupta",
-    email: "sneha.gupta@allviewindia.com",
-    phone: "9876543213",
-    role: "EMPLOYEE",
-    departmentId: engId,
-    designationId: senDevId,
-    branch: "Bangalore",
-  });
-
-  await upsertEmployee({
-    employeeId: "ENG-003",
-    firstName: "Karan", lastName: "Verma",
-    email: "karan.verma@allviewindia.com",
-    phone: "9876543215",
-    role: "EMPLOYEE",
-    departmentId: engId,
-    designationId: junDevId,
-    branch: "Noida",
-  });
-
-  await upsertEmployee({
-    employeeId: "SAL-001",
-    firstName: "Arjun", lastName: "Mehta",
-    email: "arjun.mehta@allviewindia.com",
-    phone: "9876543212",
-    role: "EMPLOYEE",
-    departmentId: salesId,
-    designationId: salesExecId,
-    branch: "Delhi",
-  });
-
-  await upsertEmployee({
-    employeeId: "SAL-002",
-    firstName: "Neha", lastName: "Joshi",
-    email: "neha.joshi@allviewindia.com",
-    phone: "9876543216",
-    role: "EMPLOYEE",
-    departmentId: salesId,
-    designationId: salesExecId,
-    branch: "Noida",
-  });
-
-  await upsertEmployee({
-    employeeId: "FIN-001",
-    firstName: "Vikram", lastName: "Singh",
-    email: "vikram.singh@allviewindia.com",
-    phone: "9876543214",
-    role: "EMPLOYEE",
-    departmentId: finId,
-    designationId: acctId,
-    branch: "Noida",
-  });
-
-  await upsertEmployee({
-    employeeId: "OPS-001",
-    firstName: "Divya", lastName: "Kapoor",
-    email: "divya.kapoor@allviewindia.com",
-    phone: "9876543217",
-    role: "EMPLOYEE",
-    departmentId: opsId,
-    designationId: opsExecId,
-    branch: "Noida",
-  });
-
-  await upsertEmployee({
-    employeeId: "HR-002",
-    firstName: "Amit", lastName: "Desai",
-    email: "amit.desai@allviewindia.com",
-    phone: "9876543218",
-    role: "EMPLOYEE",
-    departmentId: hrId,
-    designationId: hrExecId,
-  });
-
   // ────────────────────────────────────────────────────────────────────────────
   // STEP 5 — Link login users to their employee profiles
   //
