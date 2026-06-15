@@ -61,6 +61,8 @@ function parseBase64Data(dataURI: string) {
  * Uploads a base64 file to Google Drive and returns a viewing link.
  * Falls back to returning the base64 string if Google Drive is not configured.
  */
+
+
 export async function uploadToGoogleDrive(
   dataURI: string | null | undefined,
   type: "profile" | "expense",
@@ -90,6 +92,28 @@ export async function uploadToGoogleDrive(
 
     logger.info(`Uploading file '${fileName}' to Google Drive folder: ${folderId}`);
 
+    // Verify service account can access folder
+    try {
+      const folderInfo = await drive.files.get({
+        fileId: folderId,
+        fields: "id,name,owners,permissions",
+        supportsAllDrives: true,
+      });
+
+      logger.info(
+        { folder: folderInfo.data },
+        "Google Drive Folder Access Check"
+      );
+    } catch (folderError: any) {
+      logger.error(
+        {
+          message: folderError.message,
+          response: folderError.response?.data,
+        },
+        "Unable to access Google Drive folder"
+      );
+    }
+
     const fileMetadata = {
       name: fileName,
       parents: [folderId],
@@ -102,8 +126,9 @@ export async function uploadToGoogleDrive(
 
     const response = await drive.files.create({
       requestBody: fileMetadata,
-      media: media,
+      media,
       fields: "id, webViewLink, webContentLink",
+      supportsAllDrives: true,
     });
 
     const fileId = response.data.id;
@@ -121,6 +146,7 @@ export async function uploadToGoogleDrive(
           role: "reader",
           type: "anyone",
         },
+        supportsAllDrives: true,
       });
       logger.info(`Permission set to 'anyone' reader for file ID: ${fileId}`);
     } catch (permError) {
@@ -131,8 +157,16 @@ export async function uploadToGoogleDrive(
     const directViewUrl = `https://drive.google.com/uc?export=view&id=${fileId}`;
     return directViewUrl;
   } catch (error: any) {
-    logger.error("Failed to upload file to Google Drive: %s", error.message || error);
-    // Fallback to storing base64 so user doesn't lose the file/operation
+    logger.error(
+      {
+        message: error.message,
+        code: error.code,
+        errors: error.errors,
+        response: error.response?.data,
+        stack: error.stack,
+      },
+      "Google Drive Upload Failed"
+    );
     return dataURI;
   }
 }
