@@ -604,19 +604,17 @@ export default function AttendancePage() {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        {record.approvalStatus ? (
-                          <Badge variant="outline" className={
-                            record.approvalStatus === "Approved" ? "bg-green-50 text-green-700" :
-                            record.approvalStatus === "Rejected" ? "bg-red-50 text-red-700" :
-                            "bg-amber-50 text-amber-700"
-                          }>
-                            {record.approvalStatus}
-                          </Badge>
-                        ) : "—"}
+                        <Badge variant="outline" className={
+                          record.approvalStatus === "Approved" ? "bg-green-50 text-green-700" :
+                          record.approvalStatus === "Rejected" ? "bg-red-50 text-red-700" :
+                          "bg-amber-50 text-amber-700"
+                        }>
+                          {record.approvalStatus || "Pending"}
+                        </Badge>
                       </TableCell>
                       {canApprove && (
                         <TableCell className="text-right">
-                          {record.approvalStatus === "Pending" && (
+                          {record.approvalStatus !== "Approved" && record.approvalStatus !== "Rejected" && (
                             <div className="flex items-center justify-end gap-1">
                               <Button size="icon" variant="outline" className="h-7 w-7 text-green-600 border-green-200 hover:bg-green-50"
                                 disabled={approveMutation.isPending}

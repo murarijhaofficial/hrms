@@ -1,6 +1,21 @@
 import { Router, type IRouter } from "express";
 import { eq, and, sql } from "drizzle-orm";
-import { db, employeesTable, departmentsTable, designationsTable, usersTable } from "@workspace/db";
+import {
+  db,
+  employeesTable,
+  departmentsTable,
+  designationsTable,
+  usersTable,
+  attendanceTable,
+  locationTracksTable,
+  salaryStructuresTable,
+  payrollTable,
+  leavesTable,
+  leaveBalancesTable,
+  expensesTable,
+  visitsTable,
+  notificationsTable,
+} from "@workspace/db";
 import {
   ListEmployeesQueryParams,
   CreateEmployeeBody,
@@ -346,16 +361,83 @@ router.delete(
       return;
     }
 
-    const [emp] = await db
-      .delete(employeesTable)
-      .where(eq(employeesTable.id, params.data.id))
-      .returning();
+    try {
+      await db.transaction(async (tx) => {
+        // 1. Set manager_id to null for any employee who reports to this employee
+        await tx
+          .update(employeesTable)
+          .set({ managerId: null })
+          .where(eq(employeesTable.managerId, params.data.id));
 
-    if (!emp) {
-      res.status(404).json({ error: "Employee not found" });
-      return;
+        // 2. Delete linked user account from usersTable
+        await tx
+          .delete(usersTable)
+          .where(eq(usersTable.employeeId, params.data.id));
+
+        // 3. Delete attendance records
+        await tx
+          .delete(attendanceTable)
+          .where(eq(attendanceTable.employeeId, params.data.id));
+
+        // 4. Delete location tracks
+        await tx
+          .delete(locationTracksTable)
+          .where(eq(locationTracksTable.employeeId, params.data.id));
+
+        // 5. Delete salary structures
+        await tx
+          .delete(salaryStructuresTable)
+          .where(eq(salaryStructuresTable.employeeId, params.data.id));
+
+        // 6. Delete payroll records
+        await tx
+          .delete(payrollTable)
+          .where(eq(payrollTable.employeeId, params.data.id));
+
+        // 7. Delete leave requests
+        await tx
+          .delete(leavesTable)
+          .where(eq(leavesTable.employeeId, params.data.id));
+
+        // 8. Delete leave balances
+        await tx
+          .delete(leaveBalancesTable)
+          .where(eq(leaveBalancesTable.employeeId, params.data.id));
+
+        // 9. Delete expenses
+        await tx
+          .delete(expensesTable)
+          .where(eq(expensesTable.employeeId, params.data.id));
+
+        // 10. Delete vendor visits
+        await tx
+          .delete(visitsTable)
+          .where(eq(visitsTable.employeeId, params.data.id));
+
+        // 11. Delete notifications
+        await tx
+          .delete(notificationsTable)
+          .where(eq(notificationsTable.employeeId, params.data.id));
+
+        // 12. Finally delete the employee record
+        const [emp] = await tx
+          .delete(employeesTable)
+          .where(eq(employeesTable.id, params.data.id))
+          .returning();
+
+        if (!emp) {
+          throw new Error("Employee not found");
+        }
+      });
+
+      res.sendStatus(204);
+    } catch (err: any) {
+      if (err.message === "Employee not found") {
+        res.status(404).json({ error: "Employee not found" });
+      } else {
+        res.status(500).json({ error: err.message || "Failed to delete employee and related details" });
+      }
     }
-    res.sendStatus(204);
   }
 );
 
