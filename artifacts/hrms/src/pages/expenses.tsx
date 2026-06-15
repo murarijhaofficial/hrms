@@ -45,6 +45,7 @@ export default function ExpensesPage() {
     description: "", isAutoTravel: false, km: "", rate: "5",
     billPhoto: "" as string,  // base64 or empty
   });
+  const [previewPhoto, setPreviewPhoto] = useState<string | null>(null);
 
   // ── Pagination ──────────────────────────────────────────────────────────
   const [page, setPage] = useState(1);
@@ -358,9 +359,13 @@ export default function ExpensesPage() {
                   <TableCell className="font-medium">₹{Number(expense.amount).toFixed(2)}</TableCell>
                   <TableCell>
                     {expense.billPhoto ? (
-                      <a href={expense.billPhoto} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary text-xs underline underline-offset-2">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewPhoto(expense.billPhoto)}
+                        className="flex items-center gap-1 text-primary text-xs underline underline-offset-2 cursor-pointer hover:text-primary/80 transition-colors bg-transparent border-0 p-0"
+                      >
                         <ExternalLink className="h-3 w-3" /> View
-                      </a>
+                      </button>
                     ) : (
                       <span className="text-muted-foreground text-xs">—</span>
                     )}
@@ -388,6 +393,49 @@ export default function ExpensesPage() {
           onPageSizeChange={(s) => { setPageSize(s); setPage(1); }}
         />
       </Card>
+
+      {/* Bill Preview Dialog */}
+      <Dialog open={!!previewPhoto} onOpenChange={(open) => !open && setPreviewPhoto(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Bill / Receipt Preview</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col items-center justify-center p-2 min-h-[200px]">
+            {previewPhoto && (
+              previewPhoto.startsWith("data:application/pdf") ? (
+                <iframe
+                  src={previewPhoto}
+                  title="Bill PDF Preview"
+                  className="w-full h-[60vh] border rounded-md"
+                />
+              ) : (
+                <img
+                  src={previewPhoto}
+                  alt="Bill Preview"
+                  className="max-w-full max-h-[60vh] object-contain rounded-md shadow-md"
+                />
+              )
+            )}
+          </div>
+          <DialogFooter className="sm:justify-between gap-2">
+            {previewPhoto && (
+              <a
+                href={previewPhoto}
+                download={`bill_${Date.now()}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Button type="button" variant="outline">
+                  Open in New Tab / Download
+                </Button>
+              </a>
+            )}
+            <Button type="button" onClick={() => setPreviewPhoto(null)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
