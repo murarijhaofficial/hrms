@@ -47,6 +47,8 @@ export interface Employee {
   emergencyContact?: string | null;
   /** @nullable */
   profilePhoto?: string | null;
+  /** @nullable */
+  branch?: string | null;
   createdAt?: string;
 }
 
@@ -79,6 +81,8 @@ export interface EmployeeInput {
   emergencyContact?: string | null;
   /** @nullable */
   profilePhoto?: string | null;
+  /** @nullable */
+  branch?: string | null;
 }
 
 export interface EmployeeUpdate {
@@ -114,6 +118,8 @@ export interface EmployeeUpdate {
   emergencyContact?: string | null;
   /** @nullable */
   profilePhoto?: string | null;
+  /** @nullable */
+  branch?: string | null;
 }
 
 export interface Department {
@@ -198,6 +204,12 @@ export interface Attendance {
   eodCollection?: number | null;
   /** @nullable */
   eodRemarks?: string | null;
+  /** @nullable */
+  checkOutLat?: number | null;
+  /** @nullable */
+  checkOutLng?: number | null;
+  /** @nullable */
+  distanceKm?: number | null;
   createdAt?: string;
 }
 
@@ -221,6 +233,12 @@ export interface DayEndInput {
   eodCollection: number;
   /** @nullable */
   eodRemarks?: string | null;
+  /** @nullable */
+  checkOutLat?: number | null;
+  /** @nullable */
+  checkOutLng?: number | null;
+  /** @nullable */
+  distanceKm?: number | null;
 }
 
 export interface AttendanceSummary {

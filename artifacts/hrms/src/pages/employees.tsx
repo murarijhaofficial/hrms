@@ -57,6 +57,7 @@ type EmployeeRow = {
   panNumber?: string | null;
   aadharNumber?: string | null;
   emergencyContact?: string | null;
+  branch?: string | null;
 };
 
 const EMPLOYEE_ROLES = [
@@ -86,6 +87,7 @@ const EMPTY_FORM = {
   aadharNumber: "",
   emergencyContact: "",
   profilePhoto: "",
+  branch: "",
   status: "active",
 };
 
@@ -170,6 +172,7 @@ function EmployeeFormDialog({
       aadharNumber: form.aadharNumber || null,
       emergencyContact: form.emergencyContact || null,
       profilePhoto: form.profilePhoto || null,
+      branch: form.branch || null,
     };
 
     if (editId) {
@@ -360,6 +363,20 @@ function EmployeeFormDialog({
                 </SelectContent>
               </Select>
             </div>
+
+            <div className="space-y-2">
+              <Label>Branch</Label>
+              <Select value={form.branch || "none"} onValueChange={(v) => set("branch", v === "none" ? "" : v)}>
+                <SelectTrigger><SelectValue placeholder="Select branch" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No Branch</SelectItem>
+                  <SelectItem value="Noida">Noida</SelectItem>
+                  <SelectItem value="Mumbai">Mumbai</SelectItem>
+                  <SelectItem value="Bangalore">Bangalore</SelectItem>
+                  <SelectItem value="Delhi">Delhi</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </TabsContent>
 
           {/* ── Finance & Docs ── */}
@@ -476,6 +493,7 @@ export default function Employees() {
         emergencyContact: editEmployee.emergencyContact ?? "",
         profilePhoto: editEmployee.profilePhoto ?? "",
         status: editEmployee.status,
+        branch: editEmployee.branch ?? "",
       }
     : undefined;
 

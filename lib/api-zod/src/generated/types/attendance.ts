@@ -46,5 +46,11 @@ export interface Attendance {
   eodCollection?: number | null;
   /** @nullable */
   eodRemarks?: string | null;
+  /** @nullable */
+  checkOutLat?: number | null;
+  /** @nullable */
+  checkOutLng?: number | null;
+  /** @nullable */
+  distanceKm?: number | null;
   createdAt?: string;
 }

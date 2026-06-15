@@ -1268,6 +1268,7 @@ components:
         address: { type: ["string", "null"] }
         emergencyContact: { type: ["string", "null"] }
         profilePhoto: { type: ["string", "null"] }
+        branch: { type: ["string", "null"] }
         createdAt: { type: string }
 
     EmployeeInput:
@@ -1291,6 +1292,7 @@ components:
         address: { type: ["string", "null"] }
         emergencyContact: { type: ["string", "null"] }
         profilePhoto: { type: ["string", "null"] }
+        branch: { type: ["string", "null"] }
 
     EmployeeUpdate:
       type: object
@@ -1311,6 +1313,7 @@ components:
         address: { type: ["string", "null"] }
         emergencyContact: { type: ["string", "null"] }
         profilePhoto: { type: ["string", "null"] }
+        branch: { type: ["string", "null"] }
 
     # ── DEPARTMENT ────────────────────────────────────
     Department:
@@ -1380,6 +1383,9 @@ components:
         eodOrders: { type: ["integer", "null"] }
         eodCollection: { type: ["number", "null"] }
         eodRemarks: { type: ["string", "null"] }
+        checkOutLat: { type: ["number", "null"] }
+        checkOutLng: { type: ["number", "null"] }
+        distanceKm: { type: ["number", "null"] }
         createdAt: { type: string }
 
     DayStartInput:
@@ -1403,6 +1409,9 @@ components:
         eodOrders: { type: integer }
         eodCollection: { type: number }
         eodRemarks: { type: ["string", "null"] }
+        checkOutLat: { type: ["number", "null"] }
+        checkOutLng: { type: ["number", "null"] }
+        distanceKm: { type: ["number", "null"] }
 
     AttendanceSummary:
       type: object

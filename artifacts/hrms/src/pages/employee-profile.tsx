@@ -60,7 +60,7 @@ function EditEmployeeDialog({
     firstName: "", lastName: "", phone: "", address: "",
     role: "", status: "", departmentId: "", designationId: "", managerId: "",
     bankName: "", bankAccount: "", ifscCode: "", panNumber: "", aadharNumber: "",
-    emergencyContact: "", profilePhoto: "",
+    emergencyContact: "", profilePhoto: "", branch: "",
   });
   const [error, setError] = useState<string | null>(null);
 
@@ -83,6 +83,7 @@ function EditEmployeeDialog({
         aadharNumber: employee.aadharNumber ?? "",
         emergencyContact: employee.emergencyContact ?? "",
         profilePhoto: employee.profilePhoto ?? "",
+        branch: employee.branch ?? "",
       });
       setError(null);
     }
@@ -125,6 +126,7 @@ function EditEmployeeDialog({
       payload.departmentId = form.departmentId && form.departmentId !== "none" ? Number(form.departmentId) : null;
       payload.designationId = form.designationId && form.designationId !== "none" ? Number(form.designationId) : null;
       payload.managerId = form.managerId && form.managerId !== "none" ? Number(form.managerId) : null;
+      payload.branch = form.branch || null;
     }
 
     updateMutation.mutate(
@@ -255,6 +257,19 @@ function EditEmployeeDialog({
                           {e.firstName} {e.lastName} — {e.role}
                         </SelectItem>
                       ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Branch</Label>
+                  <Select value={form.branch || "none"} onValueChange={(v) => set("branch", v === "none" ? "" : v)}>
+                    <SelectTrigger><SelectValue placeholder="Select branch" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No Branch</SelectItem>
+                      <SelectItem value="Noida">Noida</SelectItem>
+                      <SelectItem value="Mumbai">Mumbai</SelectItem>
+                      <SelectItem value="Bangalore">Bangalore</SelectItem>
+                      <SelectItem value="Delhi">Delhi</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -659,6 +674,12 @@ export default function EmployeeProfile() {
                   <Briefcase className="h-4 w-4" />
                   <span>{employee.designationName || "No Designation"}</span>
                 </div>
+                {employee.branch && (
+                  <div className="flex items-center gap-2">
+                    <MapPin className="h-4 w-4" />
+                    <span>{employee.branch}</span>
+                  </div>
+                )}
                 {(employee as any).managerName && (
                   <div className="flex items-center gap-2">
                     <User className="h-4 w-4" />

@@ -118,6 +118,7 @@ async function upsertEmployee(data: {
   employeeId: string; firstName: string; lastName: string;
   email: string; phone: string; role: string;
   departmentId: number; designationId: number;
+  branch?: string;
 }): Promise<number> {
   const existing = await pool.query("SELECT id FROM employees WHERE email = $1", [data.email]);
   if (existing.rows.length > 0) {
@@ -127,10 +128,10 @@ async function upsertEmployee(data: {
   const today = new Date().toISOString().split("T")[0]!;
   const result = await pool.query(
     `INSERT INTO employees
-       (employee_id, first_name, last_name, email, phone, role, status, joining_date, department_id, designation_id)
-     VALUES ($1,$2,$3,$4,$5,$6,'active',$7,$8,$9) RETURNING id`,
+       (employee_id, first_name, last_name, email, phone, role, status, joining_date, department_id, designation_id, branch)
+     VALUES ($1,$2,$3,$4,$5,$6,'active',$7,$8,$9,$10) RETURNING id`,
     [data.employeeId, data.firstName, data.lastName, data.email,
-     data.phone, data.role, today, data.departmentId, data.designationId]
+     data.phone, data.role, today, data.departmentId, data.designationId, data.branch ?? null]
   );
   console.log(`   ✓  Created emp   : ${data.firstName} ${data.lastName} <${data.email}>`);
   return result.rows[0].id;
@@ -165,7 +166,7 @@ async function main() {
   const superAdminUserId = await upsertUser({
     userId: "SA1",
     name: "Super Admin",
-    email: "admin@innoven.com",
+    email: "admin@allviewindia.com",
     password: "Admin@1234",
     role: "SUPER_ADMIN",
   });
@@ -173,7 +174,7 @@ async function main() {
   const adminUserId = await upsertUser({
     userId: "ADM1",
     name: "Admin User",
-    email: "admin2@innoven.com",
+    email: "admin2@allviewindia.com",
     password: "Admin@1234",
     role: "ADMIN",
   });
@@ -181,7 +182,7 @@ async function main() {
   const hrUserId = await upsertUser({
     userId: "HR1",
     name: "Priya Patel",
-    email: "hr@innoven.com",
+    email: "hr@allviewindia.com",
     password: "HR@1234",
     role: "HR",
   });
@@ -189,7 +190,7 @@ async function main() {
   const managerUserId = await upsertUser({
     userId: "MGR1",
     name: "Rahul Sharma",
-    email: "manager@innoven.com",
+    email: "manager@allviewindia.com",
     password: "Manager@1234",
     role: "MANAGER",
   });
@@ -242,89 +243,97 @@ async function main() {
   const empPriyaId = await upsertEmployee({
     employeeId: "HR-001",
     firstName: "Priya", lastName: "Patel",
-    email: "hr@innoven.com",
+    email: "hr@allviewindia.com",
     phone: "9876543211",
     role: "HR",
     departmentId: hrId,
     designationId: hrMgrId,
+    branch: "Mumbai",
   });
 
   // Engineering Manager (linked to managerUserId)
   const empRahulId = await upsertEmployee({
     employeeId: "ENG-001",
     firstName: "Rahul", lastName: "Sharma",
-    email: "manager@innoven.com",
+    email: "manager@allviewindia.com",
     phone: "9876543210",
     role: "MANAGER",
     departmentId: engId,
     designationId: ctoId,
+    branch: "Noida",
   });
 
   // Regular employees (no login accounts by default — HR can add them via app)
   await upsertEmployee({
     employeeId: "ENG-002",
     firstName: "Sneha", lastName: "Gupta",
-    email: "sneha.gupta@innoven.com",
+    email: "sneha.gupta@allviewindia.com",
     phone: "9876543213",
     role: "EMPLOYEE",
     departmentId: engId,
     designationId: senDevId,
+    branch: "Bangalore",
   });
 
   await upsertEmployee({
     employeeId: "ENG-003",
     firstName: "Karan", lastName: "Verma",
-    email: "karan.verma@innoven.com",
+    email: "karan.verma@allviewindia.com",
     phone: "9876543215",
     role: "EMPLOYEE",
     departmentId: engId,
     designationId: junDevId,
+    branch: "Noida",
   });
 
   await upsertEmployee({
     employeeId: "SAL-001",
     firstName: "Arjun", lastName: "Mehta",
-    email: "arjun.mehta@innoven.com",
+    email: "arjun.mehta@allviewindia.com",
     phone: "9876543212",
     role: "EMPLOYEE",
     departmentId: salesId,
     designationId: salesExecId,
+    branch: "Delhi",
   });
 
   await upsertEmployee({
     employeeId: "SAL-002",
     firstName: "Neha", lastName: "Joshi",
-    email: "neha.joshi@innoven.com",
+    email: "neha.joshi@allviewindia.com",
     phone: "9876543216",
     role: "EMPLOYEE",
     departmentId: salesId,
     designationId: salesExecId,
+    branch: "Noida",
   });
 
   await upsertEmployee({
     employeeId: "FIN-001",
     firstName: "Vikram", lastName: "Singh",
-    email: "vikram.singh@innoven.com",
+    email: "vikram.singh@allviewindia.com",
     phone: "9876543214",
     role: "EMPLOYEE",
     departmentId: finId,
     designationId: acctId,
+    branch: "Noida",
   });
 
   await upsertEmployee({
     employeeId: "OPS-001",
     firstName: "Divya", lastName: "Kapoor",
-    email: "divya.kapoor@innoven.com",
+    email: "divya.kapoor@allviewindia.com",
     phone: "9876543217",
     role: "EMPLOYEE",
     departmentId: opsId,
     designationId: opsExecId,
+    branch: "Noida",
   });
 
   await upsertEmployee({
     employeeId: "HR-002",
     firstName: "Amit", lastName: "Desai",
-    email: "amit.desai@innoven.com",
+    email: "amit.desai@allviewindia.com",
     phone: "9876543218",
     role: "EMPLOYEE",
     departmentId: hrId,
@@ -352,19 +361,19 @@ async function main() {
 
   ┌─────────────────────────────────────────────────┐
   │  SUPER ADMIN  (full system access)              │
-  │  Email   : admin@innoven.com                    │
+  │  Email   : admin@allviewindia.com               │
   │  Password: Admin@1234                           │
   ├─────────────────────────────────────────────────┤
   │  ADMIN  (management access)                     │
-  │  Email   : admin2@innoven.com                   │
+  │  Email   : admin2@allviewindia.com              │
   │  Password: Admin@1234                           │
   ├─────────────────────────────────────────────────┤
   │  HR MANAGER  (HR + employee management)         │
-  │  Email   : hr@innoven.com                       │
+  │  Email   : hr@allviewindia.com                  │
   │  Password: HR@1234                              │
   ├─────────────────────────────────────────────────┤
   │  MANAGER  (team management + approvals)         │
-  │  Email   : manager@innoven.com                  │
+  │  Email   : manager@allviewindia.com             │
   │  Password: Manager@1234                         │
   └─────────────────────────────────────────────────┘
 

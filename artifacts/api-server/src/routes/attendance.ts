@@ -108,6 +108,9 @@ router.get("/attendance", protect, async (req, res): Promise<void> => {
       checkInLat: attendanceTable.checkInLat,
       checkInLng: attendanceTable.checkInLng,
       checkInSelfie: attendanceTable.checkInSelfie,
+      checkOutLat: attendanceTable.checkOutLat,
+      checkOutLng: attendanceTable.checkOutLng,
+      distanceKm: attendanceTable.distanceKm,
       workingHours: attendanceTable.workingHours,
       distanceTravelled: attendanceTable.distanceTravelled,
       approvalStatus: attendanceTable.approvalStatus,
@@ -306,6 +309,9 @@ router.post("/attendance/day-end", protect, async (req, res): Promise<void> => {
       eodCollection: parsed.data.eodCollection,
       eodRemarks: parsed.data.eodRemarks ?? undefined,
       distanceTravelled: parsed.data.eodKm,
+      checkOutLat: parsed.data.checkOutLat ?? undefined,
+      checkOutLng: parsed.data.checkOutLng ?? undefined,
+      distanceKm: parsed.data.distanceKm ?? undefined,
     })
     .where(eq(attendanceTable.id, existing[0].id))
     .returning();

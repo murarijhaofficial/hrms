@@ -53,6 +53,7 @@ router.get(
         panNumber: employeesTable.panNumber,
         aadharNumber: employeesTable.aadharNumber,
         emergencyContact: employeesTable.emergencyContact,
+        branch: employeesTable.branch,
       })
       .from(employeesTable)
       .leftJoin(departmentsTable, eq(employeesTable.departmentId, departmentsTable.id))
@@ -197,6 +198,7 @@ router.get(
         address: employeesTable.address,
         emergencyContact: employeesTable.emergencyContact,
         profilePhoto: employeesTable.profilePhoto,
+        branch: employeesTable.branch,
         createdAt: employeesTable.createdAt,
       })
       .from(employeesTable)

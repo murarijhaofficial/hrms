@@ -15,4 +15,10 @@ export interface DayEndInput {
   eodCollection: number;
   /** @nullable */
   eodRemarks?: string | null;
+  /** @nullable */
+  checkOutLat?: number | null;
+  /** @nullable */
+  checkOutLng?: number | null;
+  /** @nullable */
+  distanceKm?: number | null;
 }

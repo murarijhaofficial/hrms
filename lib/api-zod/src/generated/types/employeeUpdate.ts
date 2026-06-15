@@ -39,4 +39,6 @@ export interface EmployeeUpdate {
   emergencyContact?: string | null;
   /** @nullable */
   profilePhoto?: string | null;
+  /** @nullable */
+  branch?: string | null;
 }

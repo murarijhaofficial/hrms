@@ -39,6 +39,7 @@ export const employeesTable = pgTable("employees", {
   address: text("address"),
   emergencyContact: text("emergency_contact"),
   profilePhoto: text("profile_photo"),
+  branch: text("branch"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

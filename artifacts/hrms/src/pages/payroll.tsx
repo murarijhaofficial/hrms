@@ -343,6 +343,15 @@ export default function PayrollPage() {
           {selectedPayslip && (() => {
             const emp = employees?.find((e: any) => e.id === selectedPayslip.employeeId);
             const empName = emp ? `${emp.firstName} ${emp.lastName}` : `EMP #${selectedPayslip.employeeId}`;
+            const BRANCH_ADDRESSES: Record<string, string> = {
+              Noida: "Plot No. 12, Sector 62, Noida, Uttar Pradesh - 201301",
+              Mumbai: "Maker Chambers IV, Nariman Point, Mumbai, Maharashtra - 400021",
+              Bangalore: "Prestige Falcon Towers, Brunton Road, Bangalore, Karnataka - 560025",
+              Delhi: "Connaught Place, New Delhi - 110001",
+            };
+            const branchAddress = emp?.branch && BRANCH_ADDRESSES[emp.branch]
+              ? BRANCH_ADDRESSES[emp.branch]
+              : "Plot No. 12, Sector 62, Noida, Uttar Pradesh - 201301";
             return (
               <>
                 {/* Printable Wrapper */}
@@ -353,9 +362,9 @@ export default function PayrollPage() {
                   {/* Payslip Header */}
                   <div className="flex justify-between items-start border-b pb-4 mb-4">
                     <div>
-                      <h3 className="text-xl font-bold tracking-tight text-primary">INNOVEN GLOBAL</h3>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">Innoven Global Core System Ltd.</p>
-                      <p className="text-[10px] text-muted-foreground">Plot No. 42, Knowledge Park III, Greater Noida</p>
+                      <h3 className="text-xl font-bold tracking-tight text-primary">ALLVIEW INDIA</h3>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">AllView India Core System Ltd.</p>
+                      <p className="text-[10px] text-muted-foreground">{branchAddress}</p>
                     </div>
                     <div className="text-right">
                       <h4 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Payslip</h4>
@@ -387,6 +396,10 @@ export default function PayrollPage() {
                           {emp?.designationName || emp?.role || "Desk Employee"}
                         </span>
                       </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">UAN No:</span>
+                        <span className="font-medium text-foreground">—</span>
+                      </div>
                     </div>
                     <div className="space-y-1">
                       <div className="flex justify-between">
@@ -404,6 +417,10 @@ export default function PayrollPage() {
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">PAN:</span>
                         <span className="font-medium text-foreground">{emp?.panNumber || "—"}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">PF Number:</span>
+                        <span className="font-medium text-foreground">—</span>
                       </div>
                     </div>
                   </div>

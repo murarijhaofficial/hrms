@@ -44,5 +44,7 @@ export interface Employee {
   emergencyContact?: string | null;
   /** @nullable */
   profilePhoto?: string | null;
+  /** @nullable */
+  branch?: string | null;
   createdAt?: string;
 }

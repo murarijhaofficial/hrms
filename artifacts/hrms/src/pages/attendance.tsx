@@ -45,6 +45,17 @@ function timeInputToMins(t: string): number {
   return h * 60 + (m || 0);
 }
 
+function haversineDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371; // Earth radius in km
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 export default function AttendancePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -57,6 +68,7 @@ export default function AttendancePage() {
   const canSeeSettings = ["SUPER_ADMIN", "ADMIN", "HR"].includes(role);
 
   const [month, setMonth] = useState(format(new Date(), "yyyy-MM"));
+  const [previewSelfie, setPreviewSelfie] = useState<string | null>(null);
   // Employees always see only their own records — lock the filter to their employee ID
   const [employeeFilter, setEmployeeFilter] = useState<string>(
     isEmployee && user?.employeeId ? user.employeeId.toString() : "all"
@@ -73,10 +85,14 @@ export default function AttendancePage() {
     collection: "",
     remarks: "",
   });
+  const [checkoutCoords, setCheckoutCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [gpsStatus, setGpsStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
 
   // Attendance Settings (not in codegen, fetch directly)
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [settingsLoading, setSettingsLoading] = useState(true);
+
+
   const [savingSettings, setSavingSettings] = useState(false);
   const [localSettings, setLocalSettings] = useState(DEFAULT_SETTINGS);
 
@@ -150,6 +166,58 @@ export default function AttendancePage() {
   const employeesList = isManager && user?.employeeId
     ? allEmployees.filter((e: any) => e.managerId === user.employeeId)
     : allEmployees;
+
+  useEffect(() => {
+    if (!isEndDialog) {
+      setCheckoutCoords(null);
+      setGpsStatus("idle");
+      setEndData(prev => ({
+        employeeId: isEmployee && user?.employeeId ? user.employeeId.toString() : prev.employeeId,
+        visits: "",
+        km: "",
+        leads: "",
+        orders: "",
+        collection: "",
+        remarks: "",
+      }));
+    } else {
+      setGpsStatus("loading");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setCheckoutCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+          setGpsStatus("success");
+        },
+        (err) => {
+          console.error("GPS capture failed", err);
+          setGpsStatus("error");
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+  }, [isEndDialog, isEmployee, user?.employeeId]);
+
+  useEffect(() => {
+    const empId = isEmployee && user?.employeeId ? user.employeeId : Number(endData.employeeId);
+    if (!empId || !checkoutCoords) return;
+
+    const todayStr = new Date().toISOString().split("T")[0];
+    const todayRecord = attendanceList?.find(
+      (r: any) => r.employeeId === empId && r.date === todayStr
+    );
+
+    if (todayRecord && todayRecord.checkInLat != null && todayRecord.checkInLng != null) {
+      const dist = haversineDistance(
+        todayRecord.checkInLat,
+        todayRecord.checkInLng,
+        checkoutCoords.lat,
+        checkoutCoords.lng
+      );
+      const rounded = Math.round(dist * 100) / 100;
+      setEndData((prev) => ({ ...prev, km: rounded.toString() }));
+    } else {
+      setEndData((prev) => ({ ...prev, km: "0" }));
+    }
+  }, [checkoutCoords, endData.employeeId, attendanceList, isEmployee, user?.employeeId]);
 
   // ── Filtered + paginated attendance (must be after attendanceList + employeesList) ──
   const filteredAttendance = ((attendanceList || []) as any[]).filter((record: any) => {
@@ -249,6 +317,9 @@ export default function AttendancePage() {
         eodOrders: Number(endData.orders) || 0,
         eodCollection: Number(endData.collection) || 0,
         eodRemarks: endData.remarks || undefined,
+        checkOutLat: checkoutCoords?.lat ?? null,
+        checkOutLng: checkoutCoords?.lng ?? null,
+        distanceKm: Number(endData.km) || 0,
       },
     });
   };
@@ -514,7 +585,19 @@ export default function AttendancePage() {
                       <TableCell className="font-mono text-sm">{record.checkOutTime ? format(new Date(record.checkOutTime), "HH:mm") : "—"}</TableCell>
                       <TableCell>{record.workingHours != null ? `${Number(record.workingHours).toFixed(1)}h` : "—"}</TableCell>
                       <TableCell>{record.eodKm != null ? `${record.eodKm} km` : "—"}</TableCell>
-                      <TableCell>{record.checkInSelfie ? <span className="text-xs text-success">✓</span> : <span className="text-xs text-muted-foreground">—</span>}</TableCell>
+                      <TableCell>
+                        {record.checkInSelfie ? (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewSelfie(record.checkInSelfie)}
+                            className="text-xs text-primary underline underline-offset-2 cursor-pointer hover:text-primary/80 transition-colors bg-transparent border-0 p-0"
+                          >
+                            View
+                          </button>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
                       <TableCell>
                         <Badge variant="outline" className={record.eodSubmitted ? "bg-green-50 text-green-700" : "bg-muted text-muted-foreground"}>
                           {record.eodSubmitted ? "Done" : "Pending"}
@@ -840,8 +923,19 @@ export default function AttendancePage() {
                 <Input type="number" min="0" value={endData.visits} onChange={(e) => setEndData({ ...endData, visits: e.target.value })} data-testid="input-visits" />
               </div>
               <div className="space-y-2">
-                <Label>KM Travelled</Label>
-                <Input type="number" min="0" step="0.1" value={endData.km} onChange={(e) => setEndData({ ...endData, km: e.target.value })} data-testid="input-km" />
+                <Label>KM Travelled (Auto Calculated)</Label>
+                <Input
+                  type="text"
+                  value={
+                    gpsStatus === "loading"
+                      ? "Calculating GPS..."
+                      : gpsStatus === "error"
+                      ? "0 (GPS error)"
+                      : `${endData.km} KM`
+                  }
+                  disabled
+                  data-testid="input-km"
+                />
               </div>
               <div className="space-y-2">
                 <Label>Leads Generated</Label>
@@ -963,6 +1057,29 @@ export default function AttendancePage() {
               disabled={!locationForm.name || !locationForm.lat || !locationForm.lng}
             >
               {locationDialog.editing ? "Update" : "Add"} Location
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Selfie Preview Dialog */}
+      <Dialog open={!!previewSelfie} onOpenChange={(open) => !open && setPreviewSelfie(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Check-In Selfie Preview</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col items-center justify-center p-2">
+            {previewSelfie && (
+              <img
+                src={previewSelfie}
+                alt="Check-In Selfie"
+                className="max-w-full max-h-[60vh] object-contain rounded-md shadow-md"
+              />
+            )}
+          </div>
+          <DialogFooter>
+            <Button type="button" onClick={() => setPreviewSelfie(null)}>
+              Close
             </Button>
           </DialogFooter>
         </DialogContent>

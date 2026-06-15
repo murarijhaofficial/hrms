@@ -50,6 +50,7 @@ export const ListEmployeesResponseItem = zod.object({
   "address": zod.string().nullish(),
   "emergencyContact": zod.string().nullish(),
   "profilePhoto": zod.string().nullish(),
+  "branch": zod.string().nullish(),
   "createdAt": zod.string().optional()
 })
 export const ListEmployeesResponse = zod.array(ListEmployeesResponseItem)
@@ -72,7 +73,8 @@ export const CreateEmployeeBody = zod.object({
   "aadharNumber": zod.string().nullish(),
   "address": zod.string().nullish(),
   "emergencyContact": zod.string().nullish(),
-  "profilePhoto": zod.string().nullish()
+  "profilePhoto": zod.string().nullish(),
+  "branch": zod.string().nullish()
 })
 
 
@@ -104,6 +106,7 @@ export const GetEmployeeResponse = zod.object({
   "address": zod.string().nullish(),
   "emergencyContact": zod.string().nullish(),
   "profilePhoto": zod.string().nullish(),
+  "branch": zod.string().nullish(),
   "createdAt": zod.string().optional()
 })
 
@@ -128,7 +131,8 @@ export const UpdateEmployeeBody = zod.object({
   "panNumber": zod.string().nullish(),
   "address": zod.string().nullish(),
   "emergencyContact": zod.string().nullish(),
-  "profilePhoto": zod.string().nullish()
+  "profilePhoto": zod.string().nullish(),
+  "branch": zod.string().nullish()
 })
 
 export const UpdateEmployeeResponse = zod.object({
@@ -155,6 +159,7 @@ export const UpdateEmployeeResponse = zod.object({
   "address": zod.string().nullish(),
   "emergencyContact": zod.string().nullish(),
   "profilePhoto": zod.string().nullish(),
+  "branch": zod.string().nullish(),
   "createdAt": zod.string().optional()
 })
 
@@ -281,6 +286,9 @@ export const ListAttendanceResponseItem = zod.object({
   "eodOrders": zod.number().nullish(),
   "eodCollection": zod.number().nullish(),
   "eodRemarks": zod.string().nullish(),
+  "checkOutLat": zod.number().nullish(),
+  "checkOutLng": zod.number().nullish(),
+  "distanceKm": zod.number().nullish(),
   "createdAt": zod.string().optional()
 })
 export const ListAttendanceResponse = zod.array(ListAttendanceResponseItem)
@@ -308,7 +316,10 @@ export const DayEndBody = zod.object({
   "eodLeads": zod.number(),
   "eodOrders": zod.number(),
   "eodCollection": zod.number(),
-  "eodRemarks": zod.string().nullish()
+  "eodRemarks": zod.string().nullish(),
+  "checkOutLat": zod.number().nullish(),
+  "checkOutLng": zod.number().nullish(),
+  "distanceKm": zod.number().nullish()
 })
 
 export const DayEndResponse = zod.object({
@@ -334,6 +345,9 @@ export const DayEndResponse = zod.object({
   "eodOrders": zod.number().nullish(),
   "eodCollection": zod.number().nullish(),
   "eodRemarks": zod.string().nullish(),
+  "checkOutLat": zod.number().nullish(),
+  "checkOutLng": zod.number().nullish(),
+  "distanceKm": zod.number().nullish(),
   "createdAt": zod.string().optional()
 })
 
@@ -371,6 +385,9 @@ export const ApproveAttendanceResponse = zod.object({
   "eodOrders": zod.number().nullish(),
   "eodCollection": zod.number().nullish(),
   "eodRemarks": zod.string().nullish(),
+  "checkOutLat": zod.number().nullish(),
+  "checkOutLng": zod.number().nullish(),
+  "distanceKm": zod.number().nullish(),
   "createdAt": zod.string().optional()
 })
 
