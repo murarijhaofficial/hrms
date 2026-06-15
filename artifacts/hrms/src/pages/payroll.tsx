@@ -103,8 +103,55 @@ export default function PayrollPage() {
                 <CardTitle>Payroll for {month}</CardTitle>
                 <CardDescription>Monthly payroll processing</CardDescription>
               </div>
-              <div className="flex space-x-2">
-                <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-[150px]" />
+              <div className="flex space-x-2 items-center">
+                <Select
+                  value={month.split("-")[1]}
+                  onValueChange={(val) => {
+                    const yearPart = month.split("-")[0];
+                    setMonth(`${yearPart}-${val}`);
+                  }}
+                >
+                  <SelectTrigger className="w-[125px]">
+                    <SelectValue placeholder="Month" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="01">January</SelectItem>
+                    <SelectItem value="02">February</SelectItem>
+                    <SelectItem value="03">March</SelectItem>
+                    <SelectItem value="04">April</SelectItem>
+                    <SelectItem value="05">May</SelectItem>
+                    <SelectItem value="06">June</SelectItem>
+                    <SelectItem value="07">July</SelectItem>
+                    <SelectItem value="08">August</SelectItem>
+                    <SelectItem value="09">September</SelectItem>
+                    <SelectItem value="10">October</SelectItem>
+                    <SelectItem value="11">November</SelectItem>
+                    <SelectItem value="12">December</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select
+                  value={month.split("-")[0]}
+                  onValueChange={(val) => {
+                    const monthPart = month.split("-")[1];
+                    setMonth(`${val}-${monthPart}`);
+                  }}
+                >
+                  <SelectTrigger className="w-[95px]">
+                    <SelectValue placeholder="Year" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Array.from({ length: 6 }, (_, i) => {
+                      const y = String(new Date().getFullYear() - 3 + i);
+                      return (
+                        <SelectItem key={y} value={y}>
+                          {y}
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </Select>
+
                 <Button onClick={() => generatePayroll.mutate({ data: { month } })} disabled={generatePayroll.isPending}>
                   {generatePayroll.isPending ? "Generating…" : "Generate Payroll"}
                 </Button>
