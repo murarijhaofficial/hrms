@@ -161,10 +161,10 @@ export default function AttendancePage() {
   const { data: employees } = useListEmployees();
   const { data: officeLocations } = useListOfficeLocations();
 
-  // Manager sees only their team employees
+  // Managers should see their own attendance as well as their team
   const allEmployees = (employees || []) as any[];
   const employeesList = isManager && user?.employeeId
-    ? allEmployees.filter((e: any) => e.managerId === user.employeeId)
+    ? allEmployees.filter((e: any) => e.managerId === user.employeeId || e.id === user.employeeId)
     : allEmployees;
 
   useEffect(() => {

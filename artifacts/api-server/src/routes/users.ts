@@ -2,7 +2,7 @@
  * /api/users  — user management for SUPER_ADMIN and ADMIN only
  */
 import { Router, type IRouter } from "express";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import {
   db,
@@ -94,8 +94,9 @@ router.post(
   async (req, res): Promise<void> => {
     try {
       const { name, email, password, role = "EMPLOYEE", departmentId, phone } = req.body;
+      const emailLower = String(email ?? "").trim().toLowerCase();
 
-      if (!name || !email || !password) {
+      if (!name || !emailLower || !password) {
         res.status(400).json({ message: "name, email and password are required" });
         return;
       }
@@ -115,7 +116,7 @@ router.post(
       const existing = await db
         .select({ id: usersTable.id })
         .from(usersTable)
-        .where(eq(usersTable.email, email.toLowerCase()));
+        .where(sql`LOWER(${usersTable.email}) = ${emailLower}`);
 
       if (existing.length > 0) {
         res.status(400).json({ message: "A user with this email already exists" });
@@ -130,8 +131,8 @@ router.post(
         `SELECT e.id, e.employee_id
          FROM employees e
          LEFT JOIN users u ON u.employee_id = e.id
-         WHERE e.email = $1`,
-        [email.toLowerCase()]
+         WHERE LOWER(e.email) = $1`,
+        [emailLower]
       );
 
       let reuseEmployeeId: number | null = null;
