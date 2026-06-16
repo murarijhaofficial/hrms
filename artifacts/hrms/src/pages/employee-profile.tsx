@@ -752,7 +752,9 @@ export default function EmployeeProfile() {
                   <InfoField
                     icon={<CreditCard className="h-4 w-4" />}
                     label="Account Number"
-                    value={employee.bankAccount ? "•••• " + employee.bankAccount.slice(-4) : "Not provided"}
+                    value={(isAdmin || isHR)
+                      ? (employee.bankAccount || "Not provided")
+                      : (employee.bankAccount ? "•••• " + employee.bankAccount.slice(-4) : "Not provided")}
                     className="tracking-widest"
                   />
                   <InfoField icon={<Hash className="h-4 w-4" />} label="IFSC Code" value={employee.ifscCode || "Not provided"} className="uppercase tracking-wider" />
