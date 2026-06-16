@@ -6,6 +6,7 @@ import {
   useListDesignations,
   useCreateEmployee,
   useUpdateEmployee,
+  useListOfficeLocations,
 } from "@workspace/api-client-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -115,6 +116,7 @@ function EmployeeFormDialog({
   const { data: departments } = useListDepartments();
   const { data: designations } = useListDesignations();
   const { data: allEmployees } = useListEmployees();
+  const { data: officeLocations } = useListOfficeLocations();
 
   const createMutation = useCreateEmployee();
   const updateMutation = useUpdateEmployee();
@@ -370,10 +372,11 @@ function EmployeeFormDialog({
                 <SelectTrigger><SelectValue placeholder="Select branch" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">No Branch</SelectItem>
-                  <SelectItem value="Noida">Noida</SelectItem>
-                  <SelectItem value="Mumbai">Mumbai</SelectItem>
-                  <SelectItem value="Bangalore">Bangalore</SelectItem>
-                  <SelectItem value="Delhi">Delhi</SelectItem>
+                  {(officeLocations || [])
+                    .filter((loc: any) => loc.isActive)
+                    .map((loc: any) => (
+                      <SelectItem key={loc.id} value={loc.name}>{loc.name}</SelectItem>
+                    ))}
                 </SelectContent>
               </Select>
             </div>

@@ -7,6 +7,7 @@ import {
   useListDepartments,
   useListDesignations,
   useListEmployees,
+  useListOfficeLocations,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,7 @@ function EditEmployeeDialog({
   const { data: departments } = useListDepartments();
   const { data: designations } = useListDesignations();
   const { data: allEmployees } = useListEmployees();
+  const { data: officeLocations } = useListOfficeLocations();
   const updateMutation = useUpdateEmployee();
 
   const [form, setForm] = useState({
@@ -266,10 +268,11 @@ function EditEmployeeDialog({
                     <SelectTrigger><SelectValue placeholder="Select branch" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">No Branch</SelectItem>
-                      <SelectItem value="Noida">Noida</SelectItem>
-                      <SelectItem value="Mumbai">Mumbai</SelectItem>
-                      <SelectItem value="Bangalore">Bangalore</SelectItem>
-                      <SelectItem value="Delhi">Delhi</SelectItem>
+                      {(officeLocations || [])
+                        .filter((loc: any) => loc.isActive)
+                        .map((loc: any) => (
+                          <SelectItem key={loc.id} value={loc.name}>{loc.name}</SelectItem>
+                        ))}
                     </SelectContent>
                   </Select>
                 </div>
