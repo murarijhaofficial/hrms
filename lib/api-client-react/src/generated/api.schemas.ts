@@ -113,6 +113,8 @@ export interface EmployeeUpdate {
   /** @nullable */
   panNumber?: string | null;
   /** @nullable */
+  aadharNumber?: string | null;
+  /** @nullable */
   address?: string | null;
   /** @nullable */
   emergencyContact?: string | null;

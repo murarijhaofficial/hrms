@@ -129,6 +129,7 @@ export const UpdateEmployeeBody = zod.object({
   "ifscCode": zod.string().nullish(),
   "bankName": zod.string().nullish(),
   "panNumber": zod.string().nullish(),
+  "aadharNumber": zod.string().nullish(),
   "address": zod.string().nullish(),
   "emergencyContact": zod.string().nullish(),
   "profilePhoto": zod.string().nullish(),
