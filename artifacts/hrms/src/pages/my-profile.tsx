@@ -333,6 +333,7 @@ export default function MyProfile() {
               <InfoRow icon={<Phone className="h-4 w-4" />} label="Phone" value={employee.phone || "Not provided"} />
               <InfoRow icon={<Calendar className="h-4 w-4" />} label="Joining Date" value={employee.joiningDate ? format(new Date(employee.joiningDate), "MMMM d, yyyy") : "—"} />
               <InfoRow icon={<MapPin className="h-4 w-4" />} label="Address" value={employee.address || "Not provided"} />
+              <InfoRow icon={<Award className="h-4 w-4" />} label="Aadhar Number" value={employee.aadharNumber || "Not provided"} />
             </CardContent>
           </Card>
 
