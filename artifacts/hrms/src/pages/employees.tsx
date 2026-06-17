@@ -259,11 +259,11 @@ function EmployeeFormDialog({
         )}
 
         <Tabs defaultValue="basic" className="w-full">
-<TabsList className="grid w-full grid-cols-4 mb-4">
+          <TabsList className="grid w-full grid-cols-4 mb-4">
           <TabsTrigger value="basic">Basic Info</TabsTrigger>
           <TabsTrigger value="org">Org & Manager</TabsTrigger>
           <TabsTrigger value="finance">Finance & Docs</TabsTrigger>
-          <TabsTrigger value="leave">Leave Balance</TabsTrigger>
+          <TabsTrigger value="leave">Incentives & Target</TabsTrigger>
           </TabsList>
 
           {/* ── Basic Info ── */}
@@ -321,6 +321,78 @@ function EmployeeFormDialog({
             <div className="space-y-2">
               <Label>Address</Label>
               <Input value={form.address ?? ""} onChange={(e) => set("address", e.target.value)} placeholder="123 Main St, City" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>PF No</Label>
+                <Input value={form.pfNumber ?? ""} onChange={(e) => set("pfNumber", e.target.value)} placeholder="PF Number" />
+              </div>
+              <div className="space-y-2">
+                <Label>ESI Number</Label>
+                <Input value={form.esiNumber ?? ""} onChange={(e) => set("esiNumber", e.target.value)} placeholder="ESI Number" />
+              </div>
+            </div>
+
+            <div className="space-y-4 pt-2">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Father's Name</Label>
+                  <Input value={(form as any).fatherName ?? ""} onChange={(e) => set("fatherName" as any, e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Mother's Name</Label>
+                  <Input value={(form as any).motherName ?? ""} onChange={(e) => set("motherName" as any, e.target.value)} />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Marital Status</Label>
+                  <Select value={(form as any).maritalStatus || "single"} onValueChange={(v) => set("maritalStatus" as any, v)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="single">Single</SelectItem>
+                      <SelectItem value="married">Married</SelectItem>
+                      <SelectItem value="divorced">Divorced</SelectItem>
+                      <SelectItem value="widowed">Widowed</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Spouse Name</Label>
+                  <Input value={(form as any).spouseName ?? ""} onChange={(e) => set("spouseName" as any, e.target.value)} />
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label>Children</Label>
+                  <Button size="sm" variant="ghost" onClick={() => setChildren((c) => [...c, { name: "", dob: "" }])}>
+                    <Plus className="h-4 w-4" /> Add Child
+                  </Button>
+                </div>
+                <div className="space-y-2">
+                  {children.length === 0 && <p className="text-sm text-muted-foreground">No children added</p>}
+                  {children.map((c, idx) => (
+                    <div key={idx} className="grid grid-cols-3 gap-3 items-end">
+                      <div className="col-span-1 space-y-1">
+                        <Label className="text-xs">Name</Label>
+                        <Input value={c.name} onChange={(e) => setChildren((old) => { const copy = [...old]; copy[idx] = { ...copy[idx], name: e.target.value }; return copy; })} />
+                      </div>
+                      <div className="col-span-1 space-y-1">
+                        <Label className="text-xs">DOB</Label>
+                        <Input type="date" value={c.dob} onChange={(e) => setChildren((old) => { const copy = [...old]; copy[idx] = { ...copy[idx], dob: e.target.value }; return copy; })} />
+                      </div>
+                      <div className="col-span-1">
+                        <Button variant="outline" size="sm" className="mt-6" onClick={() => setChildren((old) => old.filter((_, i) => i !== idx))}>
+                          <Trash className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
 
             {isAdmin && (
@@ -448,117 +520,10 @@ function EmployeeFormDialog({
                 <Input value={form.aadharNumber ?? ""} onChange={(e) => set("aadharNumber", e.target.value)} placeholder="XXXX XXXX XXXX" />
               </div>
             </div>
+
             <div className="space-y-2">
               <Label>Emergency Contact</Label>
               <Input value={form.emergencyContact ?? ""} onChange={(e) => set("emergencyContact", e.target.value)} placeholder="Name — Phone" />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Father's Name</Label>
-                <Input value={(form as any).fatherName ?? ""} onChange={(e) => set("fatherName" as any, e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label>Mother's Name</Label>
-                <Input value={(form as any).motherName ?? ""} onChange={(e) => set("motherName" as any, e.target.value)} />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Marital Status</Label>
-                <Select value={(form as any).maritalStatus || "single"} onValueChange={(v) => set("maritalStatus" as any, v)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="single">Single</SelectItem>
-                    <SelectItem value="married">Married</SelectItem>
-                    <SelectItem value="divorced">Divorced</SelectItem>
-                    <SelectItem value="widowed">Widowed</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Spouse Name</Label>
-                <Input value={(form as any).spouseName ?? ""} onChange={(e) => set("spouseName" as any, e.target.value)} />
-              </div>
-            </div>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <Label>Children</Label>
-                <Button size="sm" variant="ghost" onClick={() => setChildren((c) => [...c, { name: "", dob: "" }])}>
-                  <Plus className="h-4 w-4" /> Add Child
-                </Button>
-              </div>
-              <div className="space-y-2">
-                {children.length === 0 && <p className="text-sm text-muted-foreground">No children added</p>}
-                {children.map((c, idx) => (
-                  <div key={idx} className="grid grid-cols-3 gap-3 items-end">
-                    <div className="col-span-1 space-y-1">
-                      <Label className="text-xs">Name</Label>
-                      <Input value={c.name} onChange={(e) => setChildren((old) => { const copy = [...old]; copy[idx] = { ...copy[idx], name: e.target.value }; return copy; })} />
-                    </div>
-                    <div className="col-span-1 space-y-1">
-                      <Label className="text-xs">DOB</Label>
-                      <Input type="date" value={c.dob} onChange={(e) => setChildren((old) => { const copy = [...old]; copy[idx] = { ...copy[idx], dob: e.target.value }; return copy; })} />
-                    </div>
-                    <div className="col-span-1">
-                      <Button variant="outline" size="sm" className="mt-6" onClick={() => setChildren((old) => old.filter((_, i) => i !== idx))}>
-                        <Trash className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </TabsContent>
-
-          {/* ── Leave Balance ── */}
-          <TabsContent value="leave" className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>PF Number</Label>
-                <Input value={form.pfNumber ?? ""} onChange={(e) => set("pfNumber", e.target.value)} placeholder="PF123456789" />
-              </div>
-              <div className="space-y-2">
-                <Label>ESI Number</Label>
-                <Input value={form.esiNumber ?? ""} onChange={(e) => set("esiNumber", e.target.value)} placeholder="ESI123456789" />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Incentives</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  value={form.incentives ?? ""}
-                  onChange={(e) => set("incentives", e.target.value)}
-                  placeholder="0"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Target Achieved</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  value={form.targetAchieved ?? ""}
-                  onChange={(e) => set("targetAchieved", e.target.value)}
-                  placeholder="0"
-                  disabled={!canEditTarget}
-                />
-                {!canEditTarget && (
-                  <p className="text-xs text-muted-foreground">Only Admin or the employee can edit this field.</p>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Net Take Home Salary</Label>
-              <Input
-                type="number"
-                min="0"
-                value={form.netTakeHomeSalary ?? ""}
-                onChange={(e) => set("netTakeHomeSalary", e.target.value)}
-                placeholder="0"
-              />
             </div>
           </TabsContent>
         </Tabs>
@@ -642,6 +607,16 @@ export default function Employees() {
         profilePhoto: editEmployee.profilePhoto ?? "",
         status: editEmployee.status,
         branch: editEmployee.branch ?? "",
+        pfNumber: editEmployee.pfNumber ?? "",
+        esiNumber: editEmployee.esiNumber ?? "",
+        fatherName: (editEmployee as any).fatherName ?? "",
+        motherName: (editEmployee as any).motherName ?? "",
+        spouseName: (editEmployee as any).spouseName ?? "",
+        maritalStatus: (editEmployee as any).maritalStatus ?? "",
+        childrenDetails: (editEmployee as any).childrenDetails ?? "",
+        incentives: (editEmployee as any).incentives ?? "",
+        targetAchieved: (editEmployee as any).targetAchieved ?? "",
+        netTakeHomeSalary: (editEmployee as any).netTakeHomeSalary ?? "",
       }
     : undefined;
 
