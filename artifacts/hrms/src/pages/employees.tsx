@@ -129,6 +129,7 @@ function EmployeeFormDialog({
   const { toast } = useToast();
   const { user } = useAuth();
   const isAdmin = ["SUPER_ADMIN", "ADMIN", "HR"].includes(user?.role ?? "");
+  const canEditTarget = ["SUPER_ADMIN", "ADMIN"].includes(user?.role ?? "") || user?.role === "EMPLOYEE";
 
   const { data: departments } = useListDepartments();
   const { data: designations } = useListDesignations();
@@ -463,7 +464,17 @@ function EmployeeFormDialog({
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Total Target Achieved</Label>
-                <Input type="number" step="0.01" value={form.targetAchieved ?? ""} onChange={(e) => set("targetAchieved", e.target.value)} placeholder="0" />
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={form.targetAchieved ?? ""}
+                  onChange={(e) => set("targetAchieved", e.target.value)}
+                  placeholder="0"
+                  disabled={!canEditTarget}
+                />
+                {!canEditTarget && (
+                  <p className="text-xs text-muted-foreground">Only Admin or the employee themself can edit Target Achieved.</p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label>Net Take Home Salary</Label>

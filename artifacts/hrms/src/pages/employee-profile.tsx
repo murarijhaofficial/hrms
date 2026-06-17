@@ -806,6 +806,8 @@ export default function EmployeeProfile() {
                 <>
                   <InfoField icon={<Award className="h-4 w-4" />} label="PAN Number" value={employee.panNumber || "Not provided"} className="uppercase tracking-wider" />
                   <InfoField icon={<Award className="h-4 w-4" />} label="Aadhar Number" value={employee.aadharNumber || "Not provided"} className="tracking-wider" />
+                  <InfoField icon={<ShieldOff className="h-4 w-4" />} label="PF Number" value={employee.pfNumber || "Not provided"} />
+                  <InfoField icon={<ShieldOff className="h-4 w-4" />} label="ESI Number" value={employee.esiNumber || "Not provided"} />
                 </>
               )}
             </CardContent>
@@ -862,11 +864,6 @@ export default function EmployeeProfile() {
                     className="tracking-widest"
                   />
                   <InfoField icon={<Hash className="h-4 w-4" />} label="IFSC Code" value={employee.ifscCode || "Not provided"} className="uppercase tracking-wider" />
-                  <InfoField icon={<ShieldOff className="h-4 w-4" />} label="PF Number" value={employee.pfNumber || "Not provided"} />
-                  <InfoField icon={<ShieldOff className="h-4 w-4" />} label="ESI Number" value={employee.esiNumber || "Not provided"} />
-                  <InfoField icon={<Award className="h-4 w-4" />} label="Incentives" value={employee.incentives !== undefined && employee.incentives !== null ? `₹${Number(employee.incentives).toLocaleString()}` : "Not provided"} />
-                  <InfoField icon={<Award className="h-4 w-4" />} label="Target Achieved" value={employee.targetAchieved !== undefined && employee.targetAchieved !== null ? `₹${Number(employee.targetAchieved).toLocaleString()}` : "Not provided"} />
-                  <InfoField icon={<Award className="h-4 w-4" />} label="Net Take Home Salary" value={employee.netTakeHomeSalary !== undefined && employee.netTakeHomeSalary !== null ? `₹${Number(employee.netTakeHomeSalary).toLocaleString()}` : "Not provided"} />
                 </>
               ) : (
                 <div className="col-span-2 text-center py-8 text-muted-foreground">
@@ -912,6 +909,18 @@ export default function EmployeeProfile() {
               </Card>
             </div>
           )}
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Incentives & Targets</CardTitle>
+              <CardDescription>Payroll metadata tied to performance and take-home pay.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <InfoField icon={<Award className="h-4 w-4" />} label="Incentives" value={employee.incentives !== undefined && employee.incentives !== null ? `₹${Number(employee.incentives).toLocaleString()}` : "Not provided"} />
+              <InfoField icon={<Award className="h-4 w-4" />} label="Target Achieved" value={employee.targetAchieved !== undefined && employee.targetAchieved !== null ? `₹${Number(employee.targetAchieved).toLocaleString()}` : "Not provided"} />
+              <InfoField icon={<Award className="h-4 w-4" />} label="Net Take Home Salary" value={employee.netTakeHomeSalary !== undefined && employee.netTakeHomeSalary !== null ? `₹${Number(employee.netTakeHomeSalary).toLocaleString()}` : "Not provided"} />
+            </CardContent>
+          </Card>
 
           {/* Year note */}
           <p className="text-xs text-muted-foreground text-center">

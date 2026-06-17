@@ -73,6 +73,8 @@ export default function AttendancePage() {
   const [employeeFilter, setEmployeeFilter] = useState<string>(
     isEmployee && user?.employeeId ? user.employeeId.toString() : "all"
   );
+  const currentDate = format(new Date(), "yyyy-MM-dd");
+  const isCurrentMonth = month === format(new Date(), "yyyy-MM");
 
   const [isSmartModal, setIsSmartModal] = useState(false);
   const [isEndDialog, setIsEndDialog] = useState(false);
@@ -224,7 +226,39 @@ export default function AttendancePage() {
     if (!isManager || !user?.employeeId) return true;
     return employeesList.some((e: any) => e.id === record.employeeId);
   });
-  const pagedAttendance = usePagination(filteredAttendance, attPage, attPageSize);
+
+  const visibleEmployees = employeeFilter !== "all"
+    ? employeesList.filter((e: any) => e.employeeId?.toString() === employeeFilter || e.id?.toString() === employeeFilter)
+    : employeesList;
+
+  const todayAttendanceIds = new Set(
+    (attendanceList || [])
+      .filter((record: any) => record.date === currentDate)
+      .map((record: any) => record.employeeId)
+  );
+
+  const absentTodayRows = isCurrentMonth
+    ? visibleEmployees
+        .filter((employee: any) => !todayAttendanceIds.has(employee.id))
+        .map((employee: any) => ({
+          id: `absent-${employee.id}-${currentDate}`,
+          employeeId: employee.id,
+          employeeName: `${employee.firstName} ${employee.lastName}`,
+          date: currentDate,
+          status: "Absent",
+          checkInTime: null,
+          checkOutTime: null,
+          workingHours: null,
+          eodKm: null,
+          checkInSelfie: null,
+          eodSubmitted: false,
+          approvalStatus: "Absent",
+          placeholderAbsent: true,
+        }))
+    : [];
+
+  const attendanceWithAbsent = [...absentTodayRows, ...filteredAttendance];
+  const pagedAttendance = usePagination(attendanceWithAbsent, attPage, attPageSize);
 
   // Approve attendance mutation (ADMIN / MANAGER only)
   const approveMutation = useApproveAttendance({
@@ -614,7 +648,7 @@ export default function AttendancePage() {
                       </TableCell>
                       {canApprove && (
                         <TableCell className="text-right">
-                          {record.approvalStatus !== "Approved" && record.approvalStatus !== "Rejected" && (
+                          {!record.placeholderAbsent && record.approvalStatus !== "Approved" && record.approvalStatus !== "Rejected" && (
                             <div className="flex items-center justify-end gap-1">
                               <Button size="icon" variant="outline" className="h-7 w-7 text-green-600 border-green-200 hover:bg-green-50"
                                 disabled={approveMutation.isPending}
