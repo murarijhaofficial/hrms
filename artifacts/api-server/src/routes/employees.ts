@@ -68,6 +68,12 @@ router.get(
         panNumber: employeesTable.panNumber,
         aadharNumber: employeesTable.aadharNumber,
         emergencyContact: employeesTable.emergencyContact,
+        fatherName: employeesTable.fatherName,
+        motherName: employeesTable.motherName,
+        spouseName: employeesTable.spouseName,
+        maritalStatus: employeesTable.maritalStatus,
+        numberOfChildren: employeesTable.numberOfChildren,
+        childrenDetails: employeesTable.childrenDetails,
         branch: employeesTable.branch,
       })
       .from(employeesTable)
@@ -110,6 +116,12 @@ router.get(
       panNumber: canSeeSensitive ? e.panNumber : undefined,
       aadharNumber: canSeeSensitive ? e.aadharNumber : undefined,
       emergencyContact: canSeeSensitive ? e.emergencyContact : undefined,
+      fatherName: e.fatherName ?? undefined,
+      motherName: e.motherName ?? undefined,
+      spouseName: e.spouseName ?? undefined,
+      maritalStatus: e.maritalStatus ?? undefined,
+      numberOfChildren: e.numberOfChildren ?? undefined,
+      childrenDetails: e.childrenDetails ?? undefined,
     }));
 
     res.json(result);
@@ -213,6 +225,12 @@ router.get(
         address: employeesTable.address,
         emergencyContact: employeesTable.emergencyContact,
         profilePhoto: employeesTable.profilePhoto,
+        fatherName: employeesTable.fatherName,
+        motherName: employeesTable.motherName,
+        spouseName: employeesTable.spouseName,
+        maritalStatus: employeesTable.maritalStatus,
+        numberOfChildren: employeesTable.numberOfChildren,
+        childrenDetails: employeesTable.childrenDetails,
         branch: employeesTable.branch,
         createdAt: employeesTable.createdAt,
       })
@@ -251,6 +269,12 @@ router.get(
       panNumber: canSeeSensitive ? emp.panNumber : undefined,
       aadharNumber: canSeeSensitive ? emp.aadharNumber : undefined,
       emergencyContact: canSeeSensitive ? emp.emergencyContact : undefined,
+      fatherName: emp.fatherName ?? undefined,
+      motherName: emp.motherName ?? undefined,
+      spouseName: emp.spouseName ?? undefined,
+      maritalStatus: emp.maritalStatus ?? undefined,
+      numberOfChildren: emp.numberOfChildren ?? undefined,
+      childrenDetails: emp.childrenDetails ?? undefined,
     });
   }
 );

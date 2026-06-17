@@ -46,5 +46,17 @@ export interface Employee {
   profilePhoto?: string | null;
   /** @nullable */
   branch?: string | null;
+  /** @nullable */
+  fatherName?: string | null;
+  /** @nullable */
+  motherName?: string | null;
+  /** @nullable */
+  spouseName?: string | null;
+  /** @nullable */
+  maritalStatus?: string | null;
+  /** @nullable */
+  numberOfChildren?: number | null;
+  /** @nullable */
+  childrenDetails?: string | null;
   createdAt?: string;
 }

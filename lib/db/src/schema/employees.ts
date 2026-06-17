@@ -40,6 +40,12 @@ export const employeesTable = pgTable("employees", {
   emergencyContact: text("emergency_contact"),
   profilePhoto: text("profile_photo"),
   branch: text("branch"),
+  fatherName: text("father_name"),
+  motherName: text("mother_name"),
+  spouseName: text("spouse_name"),
+  maritalStatus: text("marital_status"),
+  numberOfChildren: integer("number_of_children"),
+  childrenDetails: text("children_details"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
