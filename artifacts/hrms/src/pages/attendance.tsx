@@ -599,17 +599,18 @@ export default function AttendancePage() {
                   <TableHead>Selfie</TableHead>
                   <TableHead>EOD</TableHead>
                   <TableHead>Approval</TableHead>
+                  <TableHead>Remarks</TableHead>
                   {canApprove && <TableHead className="text-right">Action</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoading ? (
                   <TableRow>
-                    <TableCell colSpan={canApprove ? 11 : 10} className="text-center py-6">Loading...</TableCell>
+                    <TableCell colSpan={canApprove ? 12 : 11} className="text-center py-6">Loading...</TableCell>
                   </TableRow>
                 ) : pagedAttendance.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={canApprove ? 11 : 10} className="text-center text-muted-foreground py-8">
+                    <TableCell colSpan={canApprove ? 12 : 11} className="text-center text-muted-foreground py-8">
                       No records found for {month}
                     </TableCell>
                   </TableRow>
@@ -654,6 +655,9 @@ export default function AttendancePage() {
                           {record.approvalStatus || "Pending"}
                         </Badge>
                       </TableCell>
+                      <TableCell className="text-sm max-w-xs truncate" title={record.eodRemarks || ""}>{
+                        record.eodRemarks ? <span className="text-muted-foreground">{record.eodRemarks}</span> : <span className="text-xs text-muted-foreground">—</span>
+                      }</TableCell>
                       {canApprove && (
                         <TableCell className="text-right">
                           {!record.placeholderAbsent && record.approvalStatus !== "Approved" && record.approvalStatus !== "Rejected" && (
