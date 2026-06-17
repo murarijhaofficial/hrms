@@ -96,6 +96,7 @@ router.post(
       const { name, email, password, role = "EMPLOYEE", departmentId, phone } = req.body;
       const emailLower = String(email ?? "").trim().toLowerCase();
 
+
       if (!name || !emailLower || !password) {
         res.status(400).json({ message: "name, email and password are required" });
         return;
@@ -127,8 +128,9 @@ router.post(
       // - If an employee exists but is already linked to a different user → block
       // - If an employee exists and is unlinked → we'll link it after user creation
       // - If no employee exists → we'll create one
-      const existingEmpRows = await pool.query<{ id: number; employee_id: string }>(
-        `SELECT e.id, e.employee_id
+      const existingEmpRows = await pool.query<{ id: number; employee_id: string; linked_user_id: number | null }>(
+        `SELECT e.id, e.employee_id,
+                u.id as linked_user_id
          FROM employees e
          LEFT JOIN users u ON u.employee_id = e.id
          WHERE LOWER(e.email) = $1`,
@@ -137,18 +139,20 @@ router.post(
 
       let reuseEmployeeId: number | null = null;
       if (existingEmpRows.rows.length > 0) {
-        // Check if it's already linked to another user
-        const linkedCheck = await pool.query<{ id: number }>(
-          `SELECT u.id FROM users u WHERE u.employee_id = $1`,
-          [existingEmpRows.rows[0]!.id]
-        );
-        if (linkedCheck.rows.length > 0) {
-          res.status(400).json({ message: "An employee record with this email is already linked to another user account." });
+        const emp = existingEmpRows.rows[0]!;
+
+        // Only block when the employee is truly linked to an existing user row.
+        // If linked_user_id is null, we can safely reuse and link it to the new user.
+        if (emp.linked_user_id) {
+          res.status(400).json({
+            message: `An employee record with this email is already linked to another user account (userId: ${emp.linked_user_id}).`,
+          });
           return;
         }
-        // Unlinked employee — reuse it
-        reuseEmployeeId = existingEmpRows.rows[0]!.id;
+
+        reuseEmployeeId = emp.id;
       }
+
 
       const userId = await generateUserId(role as UserRole);
       const hash = await bcrypt.hash(password, 10);
