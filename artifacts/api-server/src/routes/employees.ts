@@ -68,12 +68,17 @@ router.get(
         panNumber: employeesTable.panNumber,
         aadharNumber: employeesTable.aadharNumber,
         emergencyContact: employeesTable.emergencyContact,
+        pfNumber: employeesTable.pfNumber,
+        esiNumber: employeesTable.esiNumber,
         fatherName: employeesTable.fatherName,
         motherName: employeesTable.motherName,
         spouseName: employeesTable.spouseName,
         maritalStatus: employeesTable.maritalStatus,
         numberOfChildren: employeesTable.numberOfChildren,
         childrenDetails: employeesTable.childrenDetails,
+        incentives: employeesTable.incentives,
+        targetAchieved: employeesTable.targetAchieved,
+        netTakeHomeSalary: employeesTable.netTakeHomeSalary,
         branch: employeesTable.branch,
       })
       .from(employeesTable)
@@ -116,12 +121,17 @@ router.get(
       panNumber: canSeeSensitive ? e.panNumber : undefined,
       aadharNumber: canSeeSensitive ? e.aadharNumber : undefined,
       emergencyContact: canSeeSensitive ? e.emergencyContact : undefined,
+      pfNumber: canSeeSensitive ? e.pfNumber : undefined,
+      esiNumber: canSeeSensitive ? e.esiNumber : undefined,
       fatherName: e.fatherName ?? undefined,
       motherName: e.motherName ?? undefined,
       spouseName: e.spouseName ?? undefined,
       maritalStatus: e.maritalStatus ?? undefined,
       numberOfChildren: e.numberOfChildren ?? undefined,
       childrenDetails: e.childrenDetails ?? undefined,
+      incentives: e.incentives ?? undefined,
+      targetAchieved: e.targetAchieved ?? undefined,
+      netTakeHomeSalary: e.netTakeHomeSalary ?? undefined,
     }));
 
     res.json(result);
@@ -160,9 +170,26 @@ router.post(
 
     const employeeId = await generateEmployeeId(parsed.data.role ?? "Desk Employee", deptName);
 
+    const insertData = {
+      ...parsed.data,
+      employeeId,
+      profilePhoto: profilePhotoUrl,
+      pfNumber: parsed.data.pfNumber ?? null,
+      esiNumber: parsed.data.esiNumber ?? null,
+      fatherName: parsed.data.fatherName ?? null,
+      motherName: parsed.data.motherName ?? null,
+      spouseName: parsed.data.spouseName ?? null,
+      maritalStatus: parsed.data.maritalStatus ?? null,
+      numberOfChildren: parsed.data.numberOfChildren ?? 0,
+      childrenDetails: parsed.data.childrenDetails ?? null,
+      incentives: parsed.data.incentives ?? 0,
+      targetAchieved: parsed.data.targetAchieved ?? 0,
+      netTakeHomeSalary: parsed.data.netTakeHomeSalary ?? 0,
+    };
+
     const [emp] = await db
       .insert(employeesTable)
-      .values({ ...parsed.data, profilePhoto: profilePhotoUrl, employeeId })
+      .values(insertData)
       .returning();
 
     // If a user with the same email exists and is not yet linked, auto-link them
@@ -225,12 +252,17 @@ router.get(
         address: employeesTable.address,
         emergencyContact: employeesTable.emergencyContact,
         profilePhoto: employeesTable.profilePhoto,
+        pfNumber: employeesTable.pfNumber,
+        esiNumber: employeesTable.esiNumber,
         fatherName: employeesTable.fatherName,
         motherName: employeesTable.motherName,
         spouseName: employeesTable.spouseName,
         maritalStatus: employeesTable.maritalStatus,
         numberOfChildren: employeesTable.numberOfChildren,
         childrenDetails: employeesTable.childrenDetails,
+        incentives: employeesTable.incentives,
+        targetAchieved: employeesTable.targetAchieved,
+        netTakeHomeSalary: employeesTable.netTakeHomeSalary,
         branch: employeesTable.branch,
         createdAt: employeesTable.createdAt,
       })
@@ -269,12 +301,17 @@ router.get(
       panNumber: canSeeSensitive ? emp.panNumber : undefined,
       aadharNumber: canSeeSensitive ? emp.aadharNumber : undefined,
       emergencyContact: canSeeSensitive ? emp.emergencyContact : undefined,
+      pfNumber: canSeeSensitive ? emp.pfNumber : undefined,
+      esiNumber: canSeeSensitive ? emp.esiNumber : undefined,
       fatherName: emp.fatherName ?? undefined,
       motherName: emp.motherName ?? undefined,
       spouseName: emp.spouseName ?? undefined,
       maritalStatus: emp.maritalStatus ?? undefined,
       numberOfChildren: emp.numberOfChildren ?? undefined,
       childrenDetails: emp.childrenDetails ?? undefined,
+      incentives: emp.incentives ?? undefined,
+      targetAchieved: emp.targetAchieved ?? undefined,
+      netTakeHomeSalary: emp.netTakeHomeSalary ?? undefined,
     });
   }
 );

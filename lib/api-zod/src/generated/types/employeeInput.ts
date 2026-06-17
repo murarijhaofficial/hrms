@@ -38,6 +38,10 @@ export interface EmployeeInput {
   /** @nullable */
   branch?: string | null;
   /** @nullable */
+  pfNumber?: string | null;
+  /** @nullable */
+  esiNumber?: string | null;
+  /** @nullable */
   fatherName?: string | null;
   /** @nullable */
   motherName?: string | null;
@@ -49,4 +53,10 @@ export interface EmployeeInput {
   numberOfChildren?: number | null;
   /** @nullable */
   childrenDetails?: string | null;
+  /** @nullable */
+  incentives?: number | null;
+  /** @nullable */
+  targetAchieved?: number | null;
+  /** @nullable */
+  netTakeHomeSalary?: number | null;
 }

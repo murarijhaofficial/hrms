@@ -85,6 +85,26 @@ export async function runMigrations(): Promise<void> {
     `ALTER TABLE employees ADD COLUMN IF NOT EXISTS profile_photo TEXT`,
     "employees.profile_photo"
   );
+  await run(
+    `ALTER TABLE employees ADD COLUMN IF NOT EXISTS pf_number TEXT`,
+    "employees.pf_number"
+  );
+  await run(
+    `ALTER TABLE employees ADD COLUMN IF NOT EXISTS esi_number TEXT`,
+    "employees.esi_number"
+  );
+  await run(
+    `ALTER TABLE employees ADD COLUMN IF NOT EXISTS incentives REAL NOT NULL DEFAULT 0`,
+    "employees.incentives"
+  );
+  await run(
+    `ALTER TABLE employees ADD COLUMN IF NOT EXISTS target_achieved REAL NOT NULL DEFAULT 0`,
+    "employees.target_achieved"
+  );
+  await run(
+    `ALTER TABLE employees ADD COLUMN IF NOT EXISTS net_take_home_salary REAL NOT NULL DEFAULT 0`,
+    "employees.net_take_home_salary"
+  );
 
   // ── designations table ───────────────────────────────────────────────────────
   await run(

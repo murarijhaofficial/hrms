@@ -51,6 +51,17 @@ export const ListEmployeesResponseItem = zod.object({
   "emergencyContact": zod.string().nullish(),
   "profilePhoto": zod.string().nullish(),
   "branch": zod.string().nullish(),
+  "pfNumber": zod.string().nullish(),
+  "esiNumber": zod.string().nullish(),
+  "fatherName": zod.string().nullish(),
+  "motherName": zod.string().nullish(),
+  "spouseName": zod.string().nullish(),
+  "maritalStatus": zod.string().nullish(),
+  "numberOfChildren": zod.number().nullish(),
+  "childrenDetails": zod.string().nullish(),
+  "incentives": zod.number().nullish(),
+  "targetAchieved": zod.number().nullish(),
+  "netTakeHomeSalary": zod.number().nullish(),
   "createdAt": zod.string().optional()
 })
 export const ListEmployeesResponse = zod.array(ListEmployeesResponseItem)
@@ -74,7 +85,18 @@ export const CreateEmployeeBody = zod.object({
   "address": zod.string().nullish(),
   "emergencyContact": zod.string().nullish(),
   "profilePhoto": zod.string().nullish(),
-  "branch": zod.string().nullish()
+  "branch": zod.string().nullish(),
+  "pfNumber": zod.string().nullish(),
+  "esiNumber": zod.string().nullish(),
+  "fatherName": zod.string().nullish(),
+  "motherName": zod.string().nullish(),
+  "spouseName": zod.string().nullish(),
+  "maritalStatus": zod.string().nullish(),
+  "numberOfChildren": zod.number().nullish(),
+  "childrenDetails": zod.string().nullish(),
+  "incentives": zod.number().nullish(),
+  "targetAchieved": zod.number().nullish(),
+  "netTakeHomeSalary": zod.number().nullish()
 })
 
 
@@ -107,6 +129,17 @@ export const GetEmployeeResponse = zod.object({
   "emergencyContact": zod.string().nullish(),
   "profilePhoto": zod.string().nullish(),
   "branch": zod.string().nullish(),
+  "pfNumber": zod.string().nullish(),
+  "esiNumber": zod.string().nullish(),
+  "fatherName": zod.string().nullish(),
+  "motherName": zod.string().nullish(),
+  "spouseName": zod.string().nullish(),
+  "maritalStatus": zod.string().nullish(),
+  "numberOfChildren": zod.number().nullish(),
+  "childrenDetails": zod.string().nullish(),
+  "incentives": zod.number().nullish(),
+  "targetAchieved": zod.number().nullish(),
+  "netTakeHomeSalary": zod.number().nullish(),
   "createdAt": zod.string().optional()
 })
 
@@ -129,11 +162,21 @@ export const UpdateEmployeeBody = zod.object({
   "ifscCode": zod.string().nullish(),
   "bankName": zod.string().nullish(),
   "panNumber": zod.string().nullish(),
-  "aadharNumber": zod.string().nullish(),
   "address": zod.string().nullish(),
   "emergencyContact": zod.string().nullish(),
   "profilePhoto": zod.string().nullish(),
-  "branch": zod.string().nullish()
+  "branch": zod.string().nullish(),
+  "pfNumber": zod.string().nullish(),
+  "esiNumber": zod.string().nullish(),
+  "fatherName": zod.string().nullish(),
+  "motherName": zod.string().nullish(),
+  "spouseName": zod.string().nullish(),
+  "maritalStatus": zod.string().nullish(),
+  "numberOfChildren": zod.number().nullish(),
+  "childrenDetails": zod.string().nullish(),
+  "incentives": zod.number().nullish(),
+  "targetAchieved": zod.number().nullish(),
+  "netTakeHomeSalary": zod.number().nullish()
 })
 
 export const UpdateEmployeeResponse = zod.object({
@@ -161,6 +204,17 @@ export const UpdateEmployeeResponse = zod.object({
   "emergencyContact": zod.string().nullish(),
   "profilePhoto": zod.string().nullish(),
   "branch": zod.string().nullish(),
+  "pfNumber": zod.string().nullish(),
+  "esiNumber": zod.string().nullish(),
+  "fatherName": zod.string().nullish(),
+  "motherName": zod.string().nullish(),
+  "spouseName": zod.string().nullish(),
+  "maritalStatus": zod.string().nullish(),
+  "numberOfChildren": zod.number().nullish(),
+  "childrenDetails": zod.string().nullish(),
+  "incentives": zod.number().nullish(),
+  "targetAchieved": zod.number().nullish(),
+  "netTakeHomeSalary": zod.number().nullish(),
   "createdAt": zod.string().optional()
 })
 

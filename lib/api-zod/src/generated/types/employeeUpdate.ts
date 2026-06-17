@@ -42,6 +42,10 @@ export interface EmployeeUpdate {
   /** @nullable */
   branch?: string | null;
   /** @nullable */
+  pfNumber?: string | null;
+  /** @nullable */
+  esiNumber?: string | null;
+  /** @nullable */
   fatherName?: string | null;
   /** @nullable */
   motherName?: string | null;
@@ -53,4 +57,10 @@ export interface EmployeeUpdate {
   numberOfChildren?: number | null;
   /** @nullable */
   childrenDetails?: string | null;
+  /** @nullable */
+  incentives?: number | null;
+  /** @nullable */
+  targetAchieved?: number | null;
+  /** @nullable */
+  netTakeHomeSalary?: number | null;
 }

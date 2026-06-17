@@ -49,6 +49,28 @@ export interface Employee {
   profilePhoto?: string | null;
   /** @nullable */
   branch?: string | null;
+  /** @nullable */
+  pfNumber?: string | null;
+  /** @nullable */
+  esiNumber?: string | null;
+  /** @nullable */
+  fatherName?: string | null;
+  /** @nullable */
+  motherName?: string | null;
+  /** @nullable */
+  spouseName?: string | null;
+  /** @nullable */
+  maritalStatus?: string | null;
+  /** @nullable */
+  numberOfChildren?: number | null;
+  /** @nullable */
+  childrenDetails?: string | null;
+  /** @nullable */
+  incentives?: number | null;
+  /** @nullable */
+  targetAchieved?: number | null;
+  /** @nullable */
+  netTakeHomeSalary?: number | null;
   createdAt?: string;
 }
 
@@ -83,6 +105,28 @@ export interface EmployeeInput {
   profilePhoto?: string | null;
   /** @nullable */
   branch?: string | null;
+  /** @nullable */
+  pfNumber?: string | null;
+  /** @nullable */
+  esiNumber?: string | null;
+  /** @nullable */
+  fatherName?: string | null;
+  /** @nullable */
+  motherName?: string | null;
+  /** @nullable */
+  spouseName?: string | null;
+  /** @nullable */
+  maritalStatus?: string | null;
+  /** @nullable */
+  numberOfChildren?: number | null;
+  /** @nullable */
+  childrenDetails?: string | null;
+  /** @nullable */
+  incentives?: number | null;
+  /** @nullable */
+  targetAchieved?: number | null;
+  /** @nullable */
+  netTakeHomeSalary?: number | null;
 }
 
 export interface EmployeeUpdate {
@@ -113,8 +157,6 @@ export interface EmployeeUpdate {
   /** @nullable */
   panNumber?: string | null;
   /** @nullable */
-  aadharNumber?: string | null;
-  /** @nullable */
   address?: string | null;
   /** @nullable */
   emergencyContact?: string | null;
@@ -122,6 +164,28 @@ export interface EmployeeUpdate {
   profilePhoto?: string | null;
   /** @nullable */
   branch?: string | null;
+  /** @nullable */
+  pfNumber?: string | null;
+  /** @nullable */
+  esiNumber?: string | null;
+  /** @nullable */
+  fatherName?: string | null;
+  /** @nullable */
+  motherName?: string | null;
+  /** @nullable */
+  spouseName?: string | null;
+  /** @nullable */
+  maritalStatus?: string | null;
+  /** @nullable */
+  numberOfChildren?: number | null;
+  /** @nullable */
+  childrenDetails?: string | null;
+  /** @nullable */
+  incentives?: number | null;
+  /** @nullable */
+  targetAchieved?: number | null;
+  /** @nullable */
+  netTakeHomeSalary?: number | null;
 }
 
 export interface Department {

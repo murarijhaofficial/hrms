@@ -60,6 +60,11 @@ type EmployeeRow = {
   aadharNumber?: string | null;
   emergencyContact?: string | null;
   branch?: string | null;
+  pfNumber?: string | null;
+  esiNumber?: string | null;
+  incentives?: number | null;
+  targetAchieved?: number | null;
+  netTakeHomeSalary?: number | null;
 };
 
 const EMPLOYEE_ROLES = [
@@ -91,6 +96,11 @@ const EMPTY_FORM = {
   profilePhoto: "",
   branch: "",
   status: "active",
+  pfNumber: "",
+  esiNumber: "",
+  incentives: "",
+  targetAchieved: "",
+  netTakeHomeSalary: "",
   fatherName: "",
   motherName: "",
   spouseName: "",
@@ -190,6 +200,11 @@ function EmployeeFormDialog({
       emergencyContact: form.emergencyContact || null,
       profilePhoto: form.profilePhoto || null,
       branch: form.branch || null,
+      pfNumber: form.pfNumber || null,
+      esiNumber: form.esiNumber || null,
+      incentives: form.incentives ? Number(form.incentives) : 0,
+      targetAchieved: form.targetAchieved ? Number(form.targetAchieved) : 0,
+      netTakeHomeSalary: form.netTakeHomeSalary ? Number(form.netTakeHomeSalary) : 0,
       fatherName: (form as any).fatherName || null,
       motherName: (form as any).motherName || null,
       spouseName: (form as any).spouseName || null,
@@ -430,8 +445,31 @@ function EmployeeFormDialog({
                 <Label>Aadhar Number</Label>
                 <Input value={form.aadharNumber ?? ""} onChange={(e) => set("aadharNumber", e.target.value)} placeholder="XXXX XXXX XXXX" />
               </div>
+              <div className="space-y-2">
+                <Label>PF Number</Label>
+                <Input value={form.pfNumber ?? ""} onChange={(e) => set("pfNumber", e.target.value)} placeholder="PF123456789" />
+              </div>
             </div>
-
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>ESI Number</Label>
+                <Input value={form.esiNumber ?? ""} onChange={(e) => set("esiNumber", e.target.value)} placeholder="ESI123456789" />
+              </div>
+              <div className="space-y-2">
+                <Label>Incentives</Label>
+                <Input type="number" step="0.01" value={form.incentives ?? ""} onChange={(e) => set("incentives", e.target.value)} placeholder="0" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Total Target Achieved</Label>
+                <Input type="number" step="0.01" value={form.targetAchieved ?? ""} onChange={(e) => set("targetAchieved", e.target.value)} placeholder="0" />
+              </div>
+              <div className="space-y-2">
+                <Label>Net Take Home Salary</Label>
+                <Input type="number" step="0.01" value={form.netTakeHomeSalary ?? ""} onChange={(e) => set("netTakeHomeSalary", e.target.value)} placeholder="0" />
+              </div>
+            </div>
             <div className="space-y-2">
               <Label>Emergency Contact</Label>
               <Input value={form.emergencyContact ?? ""} onChange={(e) => set("emergencyContact", e.target.value)} placeholder="Name — Phone" />

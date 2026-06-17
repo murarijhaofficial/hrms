@@ -862,6 +862,11 @@ export default function EmployeeProfile() {
                     className="tracking-widest"
                   />
                   <InfoField icon={<Hash className="h-4 w-4" />} label="IFSC Code" value={employee.ifscCode || "Not provided"} className="uppercase tracking-wider" />
+                  <InfoField icon={<ShieldOff className="h-4 w-4" />} label="PF Number" value={employee.pfNumber || "Not provided"} />
+                  <InfoField icon={<ShieldOff className="h-4 w-4" />} label="ESI Number" value={employee.esiNumber || "Not provided"} />
+                  <InfoField icon={<Award className="h-4 w-4" />} label="Incentives" value={employee.incentives !== undefined && employee.incentives !== null ? `₹${Number(employee.incentives).toLocaleString()}` : "Not provided"} />
+                  <InfoField icon={<Award className="h-4 w-4" />} label="Target Achieved" value={employee.targetAchieved !== undefined && employee.targetAchieved !== null ? `₹${Number(employee.targetAchieved).toLocaleString()}` : "Not provided"} />
+                  <InfoField icon={<Award className="h-4 w-4" />} label="Net Take Home Salary" value={employee.netTakeHomeSalary !== undefined && employee.netTakeHomeSalary !== null ? `₹${Number(employee.netTakeHomeSalary).toLocaleString()}` : "Not provided"} />
                 </>
               ) : (
                 <div className="col-span-2 text-center py-8 text-muted-foreground">

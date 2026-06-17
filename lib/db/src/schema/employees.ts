@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, integer, date } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, integer, date, real } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -40,12 +40,17 @@ export const employeesTable = pgTable("employees", {
   emergencyContact: text("emergency_contact"),
   profilePhoto: text("profile_photo"),
   branch: text("branch"),
+  pfNumber: text("pf_number"),
+  esiNumber: text("esi_number"),
   fatherName: text("father_name"),
   motherName: text("mother_name"),
   spouseName: text("spouse_name"),
   maritalStatus: text("marital_status"),
   numberOfChildren: integer("number_of_children"),
   childrenDetails: text("children_details"),
+  incentives: real("incentives").notNull().default(0),
+  targetAchieved: real("target_achieved").notNull().default(0),
+  netTakeHomeSalary: real("net_take_home_salary").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

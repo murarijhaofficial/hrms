@@ -1269,6 +1269,17 @@ components:
         emergencyContact: { type: ["string", "null"] }
         profilePhoto: { type: ["string", "null"] }
         branch: { type: ["string", "null"] }
+        pfNumber: { type: ["string", "null"] }
+        esiNumber: { type: ["string", "null"] }
+        fatherName: { type: ["string", "null"] }
+        motherName: { type: ["string", "null"] }
+        spouseName: { type: ["string", "null"] }
+        maritalStatus: { type: ["string", "null"] }
+        numberOfChildren: { type: ["integer", "null"] }
+        childrenDetails: { type: ["string", "null"] }
+        incentives: { type: ["number", "null"] }
+        targetAchieved: { type: ["number", "null"] }
+        netTakeHomeSalary: { type: ["number", "null"] }
         createdAt: { type: string }
 
     EmployeeInput:
@@ -1293,6 +1304,17 @@ components:
         emergencyContact: { type: ["string", "null"] }
         profilePhoto: { type: ["string", "null"] }
         branch: { type: ["string", "null"] }
+        pfNumber: { type: ["string", "null"] }
+        esiNumber: { type: ["string", "null"] }
+        fatherName: { type: ["string", "null"] }
+        motherName: { type: ["string", "null"] }
+        spouseName: { type: ["string", "null"] }
+        maritalStatus: { type: ["string", "null"] }
+        numberOfChildren: { type: ["integer", "null"] }
+        childrenDetails: { type: ["string", "null"] }
+        incentives: { type: ["number", "null"] }
+        targetAchieved: { type: ["number", "null"] }
+        netTakeHomeSalary: { type: ["number", "null"] }
 
     EmployeeUpdate:
       type: object
@@ -1314,6 +1336,17 @@ components:
         emergencyContact: { type: ["string", "null"] }
         profilePhoto: { type: ["string", "null"] }
         branch: { type: ["string", "null"] }
+        pfNumber: { type: ["string", "null"] }
+        esiNumber: { type: ["string", "null"] }
+        fatherName: { type: ["string", "null"] }
+        motherName: { type: ["string", "null"] }
+        spouseName: { type: ["string", "null"] }
+        maritalStatus: { type: ["string", "null"] }
+        numberOfChildren: { type: ["integer", "null"] }
+        childrenDetails: { type: ["string", "null"] }
+        incentives: { type: ["number", "null"] }
+        targetAchieved: { type: ["number", "null"] }
+        netTakeHomeSalary: { type: ["number", "null"] }
 
     # ── DEPARTMENT ────────────────────────────────────
     Department:
