@@ -626,7 +626,8 @@ export default function EmployeeProfile() {
 
   // Prevent “Edit” actions from showing as an overlay/button on the profile header.
   // Editing should be available only from the action area in the directory.
-  const canEditLeaveBalance = false;
+  const canEditLeaveBalance = isAdmin || isHR;
+
 
 
   const { data: employee, isLoading } = useGetEmployee(employeeId);
@@ -881,6 +882,21 @@ export default function EmployeeProfile() {
           </Card>
         </TabsContent>
 
+        {/* Incentives & Target */}
+        <TabsContent value="salary" className="mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Incentives & Targets</CardTitle>
+              <CardDescription>Payroll metadata tied to performance and take-home pay.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <InfoField icon={<Award className="h-4 w-4" />} label="Incentives" value={employee.incentives !== undefined && employee.incentives !== null ? `₹${Number(employee.incentives).toLocaleString()}` : "Not provided"} />
+              <InfoField icon={<Award className="h-4 w-4" />} label="Target Achieved" value={employee.targetAchieved !== undefined && employee.targetAchieved !== null ? `₹${Number(employee.targetAchieved).toLocaleString()}` : "Not provided"} />
+              <InfoField icon={<Award className="h-4 w-4" />} label="Net Take Home Salary" value={employee.netTakeHomeSalary !== undefined && employee.netTakeHomeSalary !== null ? `₹${Number(employee.netTakeHomeSalary).toLocaleString()}` : "Not provided"} />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
         {/* Leave Balance */}
         <TabsContent value="leave" className="mt-6 space-y-4">
           {/* Admin/HR edit button */}
@@ -915,18 +931,6 @@ export default function EmployeeProfile() {
               </Card>
             </div>
           )}
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Incentives & Targets</CardTitle>
-              <CardDescription>Payroll metadata tied to performance and take-home pay.</CardDescription>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <InfoField icon={<Award className="h-4 w-4" />} label="Incentives" value={employee.incentives !== undefined && employee.incentives !== null ? `₹${Number(employee.incentives).toLocaleString()}` : "Not provided"} />
-              <InfoField icon={<Award className="h-4 w-4" />} label="Target Achieved" value={employee.targetAchieved !== undefined && employee.targetAchieved !== null ? `₹${Number(employee.targetAchieved).toLocaleString()}` : "Not provided"} />
-              <InfoField icon={<Award className="h-4 w-4" />} label="Net Take Home Salary" value={employee.netTakeHomeSalary !== undefined && employee.netTakeHomeSalary !== null ? `₹${Number(employee.netTakeHomeSalary).toLocaleString()}` : "Not provided"} />
-            </CardContent>
-          </Card>
 
           {/* Year note */}
           <p className="text-xs text-muted-foreground text-center">
