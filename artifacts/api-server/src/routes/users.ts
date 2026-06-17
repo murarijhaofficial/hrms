@@ -94,10 +94,11 @@ router.post(
   async (req, res): Promise<void> => {
     try {
       const { name, email, password, role = "EMPLOYEE", departmentId, phone } = req.body;
-      const emailLower = String(email ?? "").trim().toLowerCase();
+      const rawEmail = String(email ?? "");
+      const emailTrimmed = rawEmail.trim();
+      const emailLower = emailTrimmed.toLowerCase();
 
-
-      if (!name || !emailLower || !password) {
+      if (!name || !emailTrimmed || !password) {
         res.status(400).json({ message: "name, email and password are required" });
         return;
       }
@@ -113,21 +114,21 @@ router.post(
         return;
       }
 
-      // Check duplicate user email
-      const existing = await db
+      // Check duplicate user email first.
+      const [existingUser] = await db
         .select({ id: usersTable.id })
         .from(usersTable)
         .where(sql`LOWER(${usersTable.email}) = ${emailLower}`);
 
-      if (existing.length > 0) {
-        res.status(400).json({ message: "A user with this email already exists" });
+      if (existingUser) {
+        res.status(400).json({ message: "A user with this email already exists." });
         return;
       }
 
-      // Check employee table for this email
-      // - If an employee exists but is already linked to a different user → block
-      // - If an employee exists and is unlinked → we'll link it after user creation
-      // - If no employee exists → we'll create one
+      // Check employee table for this email.
+      // - If an employee exists and is already linked to a user → block
+      // - If an employee exists and is unlinked → reuse and link it after creating the user
+      // - If no employee exists → create a new employee record
       const existingEmpRows = await pool.query<{ id: number; employee_id: string; linked_user_id: number | null }>(
         `SELECT e.id, e.employee_id,
                 u.id as linked_user_id
@@ -141,11 +142,10 @@ router.post(
       if (existingEmpRows.rows.length > 0) {
         const emp = existingEmpRows.rows[0]!;
 
-        // Only block when the employee is truly linked to an existing user row.
-        // If linked_user_id is null, we can safely reuse and link it to the new user.
         if (emp.linked_user_id) {
           res.status(400).json({
-            message: `An employee record with this email is already linked to another user account (userId: ${emp.linked_user_id}).`,
+            message:
+              "An employee record with this email already exists and is already linked to another user account.",
           });
           return;
         }
@@ -165,7 +165,7 @@ router.post(
         `INSERT INTO users (user_id, name, email, password, role, is_active)
          VALUES ($1, $2, $3, $4, $5, true)
          RETURNING id, user_id, name, email, role, is_active, created_at`,
-        [userId, name, email.toLowerCase(), hash, role]
+        [userId, name, emailLower, hash, role]
       );
 
       const user = insertResult.rows[0]!;
@@ -206,7 +206,7 @@ router.post(
             `INSERT INTO employees (employee_id, first_name, last_name, email, phone, role, status, joining_date, department_id)
              VALUES ($1, $2, $3, $4, $5, $6, 'active', $7, $8)
              RETURNING id, first_name, last_name`,
-            [empId, firstName, lastName, email.toLowerCase(), (phone ?? "").trim(),
+            [empId, firstName, lastName, emailLower, (phone ?? "").trim(),
              employeeRole, today, departmentId ? Number(departmentId) : null]
           );
           linkedEmployeeId = empInsert.rows[0]!.id;
