@@ -18,6 +18,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Dialog,
@@ -28,7 +29,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   ArrowLeft, Mail, Phone, MapPin, Calendar, Hash, Building2, Briefcase,
-  Award, ShieldAlert, CreditCard, Pencil, KeyRound, User, CalendarDays, ShieldOff,
+  Award, ShieldAlert, CreditCard, Pencil, KeyRound, User, CalendarDays, ShieldOff, Plus, Trash,
 } from "lucide-react";
 import { format } from "date-fns";
 import { useAuth, authFetch } from "@/lib/auth-context";
@@ -63,6 +64,8 @@ function EditEmployeeDialog({
     role: "", status: "", departmentId: "", designationId: "", managerId: "",
     bankName: "", bankAccount: "", ifscCode: "", panNumber: "", aadharNumber: "",
     emergencyContact: "", profilePhoto: "", branch: "",
+    fatherName: "", motherName: "", spouseName: "", maritalStatus: "",
+    numberOfChildren: "", childrenDetails: "",
   });
   const [error, setError] = useState<string | null>(null);
 
@@ -86,10 +89,29 @@ function EditEmployeeDialog({
         emergencyContact: employee.emergencyContact ?? "",
         profilePhoto: employee.profilePhoto ?? "",
         branch: employee.branch ?? "",
+            fatherName: (employee as any).fatherName ?? "",
+            motherName: (employee as any).motherName ?? "",
+            spouseName: (employee as any).spouseName ?? "",
+            maritalStatus: (employee as any).maritalStatus ?? "",
+            numberOfChildren: (employee as any).numberOfChildren ? String((employee as any).numberOfChildren) : "",
+            childrenDetails: (employee as any).childrenDetails ?? "",
       });
       setError(null);
     }
   }, [open, employee]);
+
+      const [children, setChildren] = useState<Array<{ name: string; dob: string }>>([]);
+
+      useEffect(() => {
+        if (open && employee) {
+          const cd = (employee as any).childrenDetails ?? "";
+          const parsed = cd.split("\n").map((line: string) => {
+            const parts = line.split("—").map((p) => p.trim());
+            return { name: parts[0] || "", dob: parts[1] || "" };
+          }).filter((c: any) => c.name || c.dob);
+          setChildren(parsed);
+        }
+      }, [open, employee]);
 
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -120,6 +142,12 @@ function EditEmployeeDialog({
       panNumber: form.panNumber || null,
       aadharNumber: form.aadharNumber || null,
       emergencyContact: form.emergencyContact || null,
+      fatherName: form.fatherName || null,
+      motherName: form.motherName || null,
+      spouseName: form.spouseName || null,
+      maritalStatus: form.maritalStatus || null,
+      numberOfChildren: children.length || 0,
+      childrenDetails: children.map((c) => `${c.name} — ${c.dob}`).join("\n") || null,
     };
 
     if (isAdmin) {
@@ -196,6 +224,62 @@ function EditEmployeeDialog({
             <div className="space-y-2">
               <Label>Emergency Contact</Label>
               <Input value={form.emergencyContact} onChange={(e) => set("emergencyContact", e.target.value)} placeholder="Name — Phone" />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Father's Name</Label>
+                <Input value={form.fatherName} onChange={(e) => set("fatherName", e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>Mother's Name</Label>
+                <Input value={form.motherName} onChange={(e) => set("motherName", e.target.value)} />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Marital Status</Label>
+                <Select value={form.maritalStatus || "single"} onValueChange={(v) => set("maritalStatus", v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="single">Single</SelectItem>
+                    <SelectItem value="married">Married</SelectItem>
+                    <SelectItem value="divorced">Divorced</SelectItem>
+                    <SelectItem value="widowed">Widowed</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Spouse Name</Label>
+                <Input value={form.spouseName} onChange={(e) => set("spouseName", e.target.value)} />
+              </div>
+            </div>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <Label>Children</Label>
+                <Button size="sm" variant="ghost" onClick={() => setChildren((c) => [...c, { name: "", dob: "" }])}>
+                  <Plus className="h-4 w-4" /> Add Child
+                </Button>
+              </div>
+              <div className="space-y-2">
+                {children.length === 0 && <p className="text-sm text-muted-foreground">No children added</p>}
+                {children.map((c, idx) => (
+                  <div key={idx} className="grid grid-cols-3 gap-3 items-end">
+                    <div className="col-span-1 space-y-1">
+                      <Label className="text-xs">Name</Label>
+                      <Input value={c.name} onChange={(e) => setChildren((old) => { const copy = [...old]; copy[idx] = { ...copy[idx], name: e.target.value }; return copy; })} />
+                    </div>
+                    <div className="col-span-1 space-y-1">
+                      <Label className="text-xs">DOB</Label>
+                      <Input type="date" value={c.dob} onChange={(e) => setChildren((old) => { const copy = [...old]; copy[idx] = { ...copy[idx], dob: e.target.value }; return copy; })} />
+                    </div>
+                    <div className="col-span-1">
+                      <Button variant="outline" size="sm" className="mt-6" onClick={() => setChildren((old) => old.filter((_, i) => i !== idx))}>
+                        <Trash className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
             {isAdmin && (
               <div className="grid grid-cols-2 gap-4">
@@ -734,6 +818,26 @@ export default function EmployeeProfile() {
             </CardHeader>
             <CardContent>
               <p className="font-medium">{employee.emergencyContact || "Not provided"}</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Family Details</CardTitle>
+              <CardDescription>Shown in personal information and editable in the profile edit form</CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
+              <InfoField icon={<User className="h-4 w-4" />} label="Father's Name" value={(employee as any).fatherName || "Not provided"} />
+              <InfoField icon={<User className="h-4 w-4" />} label="Mother's Name" value={(employee as any).motherName || "Not provided"} />
+              <InfoField icon={<User className="h-4 w-4" />} label="Marital Status" value={((employee as any).maritalStatus || "Not provided").toString()} />
+              <InfoField icon={<User className="h-4 w-4" />} label="Spouse Name" value={(employee as any).spouseName || "Not provided"} />
+              <div className="col-span-1 md:col-span-2">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1"><Calendar className="h-4 w-4" /> Children's Names & DOB</div>
+                {((employee as any).childrenDetails) ? (
+                  <div className="space-y-1 font-medium">{(employee as any).childrenDetails.split('\n').map((line: string, i: number) => <div key={i}>{line}</div>)}</div>
+                ) : (
+                  <p className="font-medium">Not provided</p>
+                )}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

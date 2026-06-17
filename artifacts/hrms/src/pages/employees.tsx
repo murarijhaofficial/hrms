@@ -10,13 +10,14 @@ import {
 } from "@workspace/api-client-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PaginationBar, usePagination } from "@/components/ui/pagination-bar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Search, Eye, UserPlus, Filter, Users, Pencil } from "lucide-react";
+import { Search, Eye, UserPlus, Filter, Users, Pencil, Plus, Trash } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { format } from "date-fns";
 import { useAuth } from "@/lib/auth-context";
@@ -90,6 +91,12 @@ const EMPTY_FORM = {
   profilePhoto: "",
   branch: "",
   status: "active",
+  fatherName: "",
+  motherName: "",
+  spouseName: "",
+  maritalStatus: "",
+  numberOfChildren: "",
+  childrenDetails: "",
 };
 
 type FormState = typeof EMPTY_FORM;
@@ -122,6 +129,7 @@ function EmployeeFormDialog({
   const updateMutation = useUpdateEmployee();
 
   const [form, setForm] = useState<FormState>({ ...EMPTY_FORM, ...initialValues });
+  const [children, setChildren] = useState<Array<{ name: string; dob: string }>>([]);
   const [error, setError] = useState<string | null>(null);
 
   // Reset form when dialog opens with new initialValues
@@ -129,6 +137,13 @@ function EmployeeFormDialog({
     if (open) {
       setForm({ ...EMPTY_FORM, ...initialValues });
       setError(null);
+      // initialize children array from childrenDetails string
+      const cd = (initialValues as any)?.childrenDetails ?? "";
+      const parsed = cd.split("\n").map((line: string) => {
+        const parts = line.split("—").map((p) => p.trim());
+        return { name: parts[0] || "", dob: parts[1] || "" };
+      }).filter((c: any) => c.name || c.dob);
+      setChildren(parsed);
     }
   }, [open, JSON.stringify(initialValues)]);
 
@@ -175,6 +190,12 @@ function EmployeeFormDialog({
       emergencyContact: form.emergencyContact || null,
       profilePhoto: form.profilePhoto || null,
       branch: form.branch || null,
+      fatherName: (form as any).fatherName || null,
+      motherName: (form as any).motherName || null,
+      spouseName: (form as any).spouseName || null,
+      maritalStatus: (form as any).maritalStatus || null,
+      numberOfChildren: children.length || 0,
+      childrenDetails: children.map((c) => `${c.name} — ${c.dob}`).join("\n") || null,
     };
 
     if (editId) {
@@ -414,6 +435,62 @@ function EmployeeFormDialog({
             <div className="space-y-2">
               <Label>Emergency Contact</Label>
               <Input value={form.emergencyContact ?? ""} onChange={(e) => set("emergencyContact", e.target.value)} placeholder="Name — Phone" />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Father's Name</Label>
+                <Input value={(form as any).fatherName ?? ""} onChange={(e) => set("fatherName" as any, e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>Mother's Name</Label>
+                <Input value={(form as any).motherName ?? ""} onChange={(e) => set("motherName" as any, e.target.value)} />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Marital Status</Label>
+                <Select value={(form as any).maritalStatus || "single"} onValueChange={(v) => set("maritalStatus" as any, v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="single">Single</SelectItem>
+                    <SelectItem value="married">Married</SelectItem>
+                    <SelectItem value="divorced">Divorced</SelectItem>
+                    <SelectItem value="widowed">Widowed</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Spouse Name</Label>
+                <Input value={(form as any).spouseName ?? ""} onChange={(e) => set("spouseName" as any, e.target.value)} />
+              </div>
+            </div>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <Label>Children</Label>
+                <Button size="sm" variant="ghost" onClick={() => setChildren((c) => [...c, { name: "", dob: "" }])}>
+                  <Plus className="h-4 w-4" /> Add Child
+                </Button>
+              </div>
+              <div className="space-y-2">
+                {children.length === 0 && <p className="text-sm text-muted-foreground">No children added</p>}
+                {children.map((c, idx) => (
+                  <div key={idx} className="grid grid-cols-3 gap-3 items-end">
+                    <div className="col-span-1 space-y-1">
+                      <Label className="text-xs">Name</Label>
+                      <Input value={c.name} onChange={(e) => setChildren((old) => { const copy = [...old]; copy[idx] = { ...copy[idx], name: e.target.value }; return copy; })} />
+                    </div>
+                    <div className="col-span-1 space-y-1">
+                      <Label className="text-xs">DOB</Label>
+                      <Input type="date" value={c.dob} onChange={(e) => setChildren((old) => { const copy = [...old]; copy[idx] = { ...copy[idx], dob: e.target.value }; return copy; })} />
+                    </div>
+                    <div className="col-span-1">
+                      <Button variant="outline" size="sm" className="mt-6" onClick={() => setChildren((old) => old.filter((_, i) => i !== idx))}>
+                        <Trash className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           </TabsContent>
         </Tabs>
