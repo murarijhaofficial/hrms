@@ -404,6 +404,8 @@ export default function AttendancePage() {
     }
   };
 
+  const showFieldEodDetails = !isEmployee;
+
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -618,7 +620,9 @@ export default function AttendancePage() {
                       <TableCell className="font-mono text-sm">{record.checkInTime ? format(new Date(record.checkInTime), "HH:mm") : "—"}</TableCell>
                       <TableCell className="font-mono text-sm">{record.checkOutTime ? format(new Date(record.checkOutTime), "HH:mm") : "—"}</TableCell>
                       <TableCell>{record.workingHours != null ? `${Number(record.workingHours).toFixed(1)}h` : "—"}</TableCell>
-                      <TableCell>{record.eodKm != null ? `${record.eodKm} km` : "—"}</TableCell>
+                      <TableCell>
+                        {isEmployee && record?.eodSubmitted ? "—" : (record.eodKm != null ? `${record.eodKm} km` : "—")}
+                      </TableCell>
                       <TableCell>
                         {record.checkInSelfie ? (
                           <button
@@ -950,41 +954,84 @@ export default function AttendancePage() {
               </div>
             )}
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Visits</Label>
-                <Input type="number" min="0" value={endData.visits} onChange={(e) => setEndData({ ...endData, visits: e.target.value })} data-testid="input-visits" />
-              </div>
-              <div className="space-y-2">
-                <Label>KM Travelled (Auto Calculated)</Label>
-                <Input
-                  type="text"
-                  value={
-                    gpsStatus === "loading"
-                      ? "Calculating GPS..."
-                      : gpsStatus === "error"
-                      ? "0 (GPS error)"
-                      : `${endData.km} KM`
-                  }
-                  disabled
-                  data-testid="input-km"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Leads Generated</Label>
-                <Input type="number" min="0" value={endData.leads} onChange={(e) => setEndData({ ...endData, leads: e.target.value })} data-testid="input-leads" />
-              </div>
-              <div className="space-y-2">
-                <Label>Orders Collected</Label>
-                <Input type="number" min="0" value={endData.orders} onChange={(e) => setEndData({ ...endData, orders: e.target.value })} data-testid="input-orders" />
-              </div>
-              <div className="space-y-2 col-span-2">
-                <Label>Collection Amount (₹)</Label>
-                <Input type="number" min="0" value={endData.collection} onChange={(e) => setEndData({ ...endData, collection: e.target.value })} data-testid="input-collection" />
-              </div>
-              <div className="space-y-2 col-span-2">
-                <Label>Remarks</Label>
-                <Input value={endData.remarks} onChange={(e) => setEndData({ ...endData, remarks: e.target.value })} data-testid="input-remarks" placeholder="Daily summary..." />
-              </div>
+              {role === "Desk Employee" ? (
+                <div className="space-y-2 col-span-2">
+                  <Label>Remarks</Label>
+                  <Input
+                    value={endData.remarks}
+                    onChange={(e) => setEndData({ ...endData, remarks: e.target.value })}
+                    data-testid="input-remarks"
+                    placeholder="Daily summary..."
+                  />
+                </div>
+              ) : (
+                <>
+                  <div className="space-y-2">
+                    <Label>Visits</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      value={endData.visits}
+                      onChange={(e) => setEndData({ ...endData, visits: e.target.value })}
+                      data-testid="input-visits"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>KM Travelled (Auto Calculated)</Label>
+                    <Input
+                      type="text"
+                      value={
+                        gpsStatus === "loading"
+                          ? "Calculating GPS..."
+                          : gpsStatus === "error"
+                            ? "0 (GPS error)"
+                            : `${endData.km} KM`
+                      }
+                      disabled
+                      data-testid="input-km"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Leads Generated</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      value={endData.leads}
+                      onChange={(e) => setEndData({ ...endData, leads: e.target.value })}
+                      data-testid="input-leads"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Orders Collected</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      value={endData.orders}
+                      onChange={(e) => setEndData({ ...endData, orders: e.target.value })}
+                      data-testid="input-orders"
+                    />
+                  </div>
+                  <div className="space-y-2 col-span-2">
+                    <Label>Collection Amount (₹)</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      value={endData.collection}
+                      onChange={(e) => setEndData({ ...endData, collection: e.target.value })}
+                      data-testid="input-collection"
+                    />
+                  </div>
+                  <div className="space-y-2 col-span-2">
+                    <Label>Remarks</Label>
+                    <Input
+                      value={endData.remarks}
+                      onChange={(e) => setEndData({ ...endData, remarks: e.target.value })}
+                      data-testid="input-remarks"
+                      placeholder="Daily summary..."
+                    />
+                  </div>
+                </>
+              )}
             </div>
           </div>
           <DialogFooter>
