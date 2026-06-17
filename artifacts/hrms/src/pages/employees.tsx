@@ -259,10 +259,11 @@ function EmployeeFormDialog({
         )}
 
         <Tabs defaultValue="basic" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-4">
-            <TabsTrigger value="basic">Basic Info</TabsTrigger>
-            <TabsTrigger value="org">Org & Manager</TabsTrigger>
-            <TabsTrigger value="finance">Finance & Docs</TabsTrigger>
+<TabsList className="grid w-full grid-cols-4 mb-4">
+          <TabsTrigger value="basic">Basic Info</TabsTrigger>
+          <TabsTrigger value="org">Org & Manager</TabsTrigger>
+          <TabsTrigger value="finance">Finance & Docs</TabsTrigger>
+          <TabsTrigger value="leave">Leave Balance</TabsTrigger>
           </TabsList>
 
           {/* ── Basic Info ── */}
@@ -446,40 +447,6 @@ function EmployeeFormDialog({
                 <Label>Aadhar Number</Label>
                 <Input value={form.aadharNumber ?? ""} onChange={(e) => set("aadharNumber", e.target.value)} placeholder="XXXX XXXX XXXX" />
               </div>
-              <div className="space-y-2">
-                <Label>PF Number</Label>
-                <Input value={form.pfNumber ?? ""} onChange={(e) => set("pfNumber", e.target.value)} placeholder="PF123456789" />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>ESI Number</Label>
-                <Input value={form.esiNumber ?? ""} onChange={(e) => set("esiNumber", e.target.value)} placeholder="ESI123456789" />
-              </div>
-              <div className="space-y-2">
-                <Label>Incentives</Label>
-                <Input type="number" step="0.01" value={form.incentives ?? ""} onChange={(e) => set("incentives", e.target.value)} placeholder="0" />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Total Target Achieved</Label>
-                <Input
-                  type="number"
-                  step="0.01"
-                  value={form.targetAchieved ?? ""}
-                  onChange={(e) => set("targetAchieved", e.target.value)}
-                  placeholder="0"
-                  disabled={!canEditTarget}
-                />
-                {!canEditTarget && (
-                  <p className="text-xs text-muted-foreground">Only Admin or the employee themself can edit Target Achieved.</p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <Label>Net Take Home Salary</Label>
-                <Input type="number" step="0.01" value={form.netTakeHomeSalary ?? ""} onChange={(e) => set("netTakeHomeSalary", e.target.value)} placeholder="0" />
-              </div>
             </div>
             <div className="space-y-2">
               <Label>Emergency Contact</Label>
@@ -540,6 +507,58 @@ function EmployeeFormDialog({
                   </div>
                 ))}
               </div>
+            </div>
+          </TabsContent>
+
+          {/* ── Leave Balance ── */}
+          <TabsContent value="leave" className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>PF Number</Label>
+                <Input value={form.pfNumber ?? ""} onChange={(e) => set("pfNumber", e.target.value)} placeholder="PF123456789" />
+              </div>
+              <div className="space-y-2">
+                <Label>ESI Number</Label>
+                <Input value={form.esiNumber ?? ""} onChange={(e) => set("esiNumber", e.target.value)} placeholder="ESI123456789" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Incentives</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  value={form.incentives ?? ""}
+                  onChange={(e) => set("incentives", e.target.value)}
+                  placeholder="0"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Target Achieved</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  value={form.targetAchieved ?? ""}
+                  onChange={(e) => set("targetAchieved", e.target.value)}
+                  placeholder="0"
+                  disabled={!canEditTarget}
+                />
+                {!canEditTarget && (
+                  <p className="text-xs text-muted-foreground">Only Admin or the employee can edit this field.</p>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Net Take Home Salary</Label>
+              <Input
+                type="number"
+                min="0"
+                value={form.netTakeHomeSalary ?? ""}
+                onChange={(e) => set("netTakeHomeSalary", e.target.value)}
+                placeholder="0"
+              />
             </div>
           </TabsContent>
         </Tabs>
