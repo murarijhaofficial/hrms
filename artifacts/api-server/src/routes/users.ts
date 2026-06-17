@@ -236,6 +236,19 @@ router.post(
       const message = (err as any)?.message ?? "Internal server error";
       // Postgres unique violation code
       if ((err as any)?.code === "23505") {
+        const constraint = (err as any)?.constraint as string | undefined;
+        if (constraint?.includes("user_id")) {
+          res.status(400).json({ message: "A user with this role ID already exists. Please retry creating the user." });
+          return;
+        }
+        if (constraint?.includes("email")) {
+          res.status(400).json({ message: "A user or employee with this email already exists." });
+          return;
+        }
+        if (constraint?.includes("employee_id")) {
+          res.status(400).json({ message: "The employee profile is already linked to another user." });
+          return;
+        }
         res.status(400).json({ message: "A user or employee with this email already exists." });
         return;
       }

@@ -29,11 +29,17 @@ export const ROLE_PREFIX: Record<UserRole, string> = {
 export async function generateUserId(role: UserRole): Promise<string> {
   const prefix = ROLE_PREFIX[role] ?? "EMP";
   const rows = await db
-    .select({ id: usersTable.id })
+    .select({ userId: usersTable.userId })
     .from(usersTable)
     .where(eq(usersTable.role, role));
-  const count = rows.length;
-  return `${prefix}${count + 1}`;
+
+  const existingIds = new Set(rows.map((row) => row.userId));
+  let next = 1;
+  while (existingIds.has(`${prefix}${next}`)) {
+    next += 1;
+  }
+
+  return `${prefix}${next}`;
 }
 
 // ── generateEmployeeId ─────────────────────────────────────────────────────────
