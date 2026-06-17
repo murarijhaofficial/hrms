@@ -526,6 +526,41 @@ function EmployeeFormDialog({
               <Input value={form.emergencyContact ?? ""} onChange={(e) => set("emergencyContact", e.target.value)} placeholder="Name — Phone" />
             </div>
           </TabsContent>
+
+          {/* ── Incentives & Target ── */}
+          <TabsContent value="leave" className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Incentives</Label>
+                <Input
+                  value={form.incentives ?? ""}
+                  onChange={(e) => set("incentives", e.target.value)}
+                  placeholder="e.g. 5000"
+                  inputMode="numeric"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Target Achieved</Label>
+                <Input
+                  value={form.targetAchieved ?? ""}
+                  onChange={(e) => set("targetAchieved", e.target.value)}
+                  placeholder="e.g. 10000"
+                  inputMode="numeric"
+                />
+              </div>
+            </div>
+
+            {/* Keep netTakeHomeSalary available in payload, but UI can be optional */}
+            <div className="space-y-2">
+              <Label>Net Take Home Salary</Label>
+              <Input
+                value={form.netTakeHomeSalary ?? ""}
+                onChange={(e) => set("netTakeHomeSalary", e.target.value)}
+                placeholder="e.g. 25000"
+                inputMode="numeric"
+              />
+            </div>
+          </TabsContent>
         </Tabs>
 
         <DialogFooter className="pt-2">

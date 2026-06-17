@@ -623,7 +623,11 @@ export default function EmployeeProfile() {
   const canEdit = isAdmin || isHR || user?.employeeId === employeeId;
   // Both Admin and HR can reset passwords (HR cannot reset Admin passwords — backend enforces this)
   const canResetPassword = isAdmin || isHR;
-  const canEditLeaveBalance = isAdmin || isHR;
+
+  // Prevent “Edit” actions from showing as an overlay/button on the profile header.
+  // Editing should be available only from the action area in the directory.
+  const canEditLeaveBalance = false;
+
 
   const { data: employee, isLoading } = useGetEmployee(employeeId);
   const { data: leaveBalance, isLoading: isLoadingLeave } = useGetLeaveBalance(employeeId);
@@ -702,11 +706,12 @@ export default function EmployeeProfile() {
           <h2 className="text-2xl font-bold tracking-tight text-primary">Employee Profile</h2>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          {canEdit && (
+          {false && (
             <Button variant="outline" size="sm" className="gap-2" onClick={() => setEditOpen(true)} data-testid="button-edit-employee">
               <Pencil className="h-4 w-4" /> Edit Profile
             </Button>
           )}
+
           {canResetPassword && linkedUserId && (
             <Button
               variant="outline" size="sm"
@@ -731,7 +736,7 @@ export default function EmployeeProfile() {
                   {employee.firstName?.[0]}{employee.lastName?.[0]}
                 </AvatarFallback>
               </Avatar>
-              {canEdit && (
+              {false && (
                 <button
                   className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
                   onClick={() => setEditOpen(true)}
@@ -739,6 +744,7 @@ export default function EmployeeProfile() {
                   <Pencil className="h-5 w-5 text-white" />
                 </button>
               )}
+
             </div>
             <div className="flex-1 space-y-2">
               <div className="flex flex-wrap items-center gap-3">
