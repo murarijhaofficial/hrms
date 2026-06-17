@@ -165,6 +165,10 @@ export default function AttendancePage() {
 
   // Managers should see their own attendance as well as their team
   const allEmployees = (employees || []) as any[];
+  const currentEmployee = user?.employeeId
+    ? allEmployees.find((e: any) => e.id === user.employeeId)
+    : null;
+  const isDeskEmployee = currentEmployee?.role === "Desk Employee";
   const employeesList = isManager && user?.employeeId
     ? allEmployees.filter((e: any) => e.managerId === user.employeeId || e.id === user.employeeId)
     : allEmployees;
@@ -954,7 +958,7 @@ export default function AttendancePage() {
               </div>
             )}
             <div className="grid grid-cols-2 gap-4">
-              {role === "Desk Employee" ? (
+              {isDeskEmployee ? (
                 <div className="space-y-2 col-span-2">
                   <Label>Remarks</Label>
                   <Input
