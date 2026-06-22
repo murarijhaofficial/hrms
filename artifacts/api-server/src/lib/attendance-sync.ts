@@ -65,29 +65,25 @@ export async function syncAbsentAttendance(employeeId?: number): Promise<void> {
 
       // If no attendance record exists for this date
       if (!existingDates.has(dateStr)) {
-        const isSunday = currentDate.getDay() === 0;
+        // Check if there is an approved leave overlapping this date
+        const leave = approvedLeaves.find(
+          (l) => dateStr >= l.fromDate && dateStr <= l.toDate
+        );
 
-        if (!isSunday && !holidayDates.has(dateStr)) {
-          // Check if there is an approved leave overlapping this date
-          const leave = approvedLeaves.find(
-            (l) => dateStr >= l.fromDate && dateStr <= l.toDate
-          );
-
-          if (leave) {
-            batchInserts.push({
-              employeeId: emp.id,
-              date: dateStr,
-              status: "On Leave",
-              remarks: `Approved Leave: ${leave.leaveType}`,
-            });
-          } else {
-            batchInserts.push({
-              employeeId: emp.id,
-              date: dateStr,
-              status: "Absent",
-              remarks: "System auto-marked: Unmarked attendance",
-            });
-          }
+        if (leave) {
+          batchInserts.push({
+            employeeId: emp.id,
+            date: dateStr,
+            status: "On Leave",
+            remarks: `Approved Leave: ${leave.leaveType}`,
+          });
+        } else {
+          batchInserts.push({
+            employeeId: emp.id,
+            date: dateStr,
+            status: "Absent",
+            remarks: "System auto-marked: Unmarked attendance",
+          });
         }
       }
       currentDate = addDays(currentDate, 1);
