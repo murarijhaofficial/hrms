@@ -17,4 +17,18 @@ export interface SalaryStructureUpdate {
   specialAllowance?: number | null;
   /** @nullable */
   conveyance?: number | null;
+  /** @nullable */
+  telephoneReimbursement?: number | null;
+  /** @nullable */
+  medicalAllowance?: number | null;
+  /** @nullable */
+  educationAllowance?: number | null;
+  /** @nullable */
+  gradeAllowance?: number | null;
+  /** @nullable */
+  specialAssistance?: number | null;
+  /** @nullable */
+  employeePf?: number | null;
+  /** @nullable */
+  employerPf?: number | null;
 }

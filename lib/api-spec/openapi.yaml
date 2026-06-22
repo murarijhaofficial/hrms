@@ -1662,14 +1662,21 @@ components:
         presentDays: { type: number }
         halfDays: { type: number }
         lopDays: { type: number }
+        leaveDays: { type: number }
         basic: { type: number }
         hra: { type: number }
         specialAllowance: { type: number }
         conveyance: { type: number }
+        telephoneReimbursement: { type: number }
+        medicalAllowance: { type: number }
+        educationAllowance: { type: number }
+        gradeAllowance: { type: number }
+        specialAssistance: { type: number }
         bonus: { type: number }
         incentives: { type: number }
         grossSalary: { type: number }
         pfDeduction: { type: number }
+        employerPf: { type: number }
         esiDeduction: { type: number }
         tdsDeduction: { type: number }
         professionalTax: { type: number }
@@ -1698,6 +1705,13 @@ components:
         hra: { type: number }
         specialAllowance: { type: number }
         conveyance: { type: number }
+        telephoneReimbursement: { type: number }
+        medicalAllowance: { type: number }
+        educationAllowance: { type: number }
+        gradeAllowance: { type: number }
+        specialAssistance: { type: number }
+        employeePf: { type: number }
+        employerPf: { type: number }
         ctc: { type: number }
         createdAt: { type: string }
 
@@ -1711,6 +1725,13 @@ components:
         hra: { type: ["number", "null"] }
         specialAllowance: { type: ["number", "null"] }
         conveyance: { type: ["number", "null"] }
+        telephoneReimbursement: { type: ["number", "null"] }
+        medicalAllowance: { type: ["number", "null"] }
+        educationAllowance: { type: ["number", "null"] }
+        gradeAllowance: { type: ["number", "null"] }
+        specialAssistance: { type: ["number", "null"] }
+        employeePf: { type: ["number", "null"] }
+        employerPf: { type: ["number", "null"] }
 
     SalaryStructureUpdate:
       type: object
@@ -1720,6 +1741,13 @@ components:
         hra: { type: ["number", "null"] }
         specialAllowance: { type: ["number", "null"] }
         conveyance: { type: ["number", "null"] }
+        telephoneReimbursement: { type: ["number", "null"] }
+        medicalAllowance: { type: ["number", "null"] }
+        educationAllowance: { type: ["number", "null"] }
+        gradeAllowance: { type: ["number", "null"] }
+        specialAssistance: { type: ["number", "null"] }
+        employeePf: { type: ["number", "null"] }
+        employerPf: { type: ["number", "null"] }
 
     # ── JOB & APPLICANT ───────────────────────────────
     Job:

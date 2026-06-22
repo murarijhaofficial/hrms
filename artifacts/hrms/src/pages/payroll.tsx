@@ -40,7 +40,9 @@ export default function PayrollPage() {
   const [isStructureDialog, setIsStructureDialog] = useState(false);
   const [structureData, setStructureData] = useState({
     employeeId: "", basic: "", hra: "", specialAllowance: "", conveyance: "",
-    medicalAllowance: "", effectiveFrom: format(new Date(), "yyyy-MM-dd")
+    telephoneReimbursement: "", medicalAllowance: "", educationAllowance: "",
+    gradeAllowance: "", specialAssistance: "", employeePf: "", employerPf: "",
+    effectiveFrom: format(new Date(), "yyyy-MM-dd")
   });
   const [selectedPayslip, setSelectedPayslip] = useState<any | null>(null);
 
@@ -63,7 +65,12 @@ export default function PayrollPage() {
       onSuccess: () => {
         toast({ title: "Salary structure saved" });
         setIsStructureDialog(false);
-        setStructureData({ employeeId: "", basic: "", hra: "", specialAllowance: "", conveyance: "", medicalAllowance: "", effectiveFrom: format(new Date(), "yyyy-MM-dd") });
+        setStructureData({
+          employeeId: "", basic: "", hra: "", specialAllowance: "", conveyance: "",
+          telephoneReimbursement: "", medicalAllowance: "", educationAllowance: "",
+          gradeAllowance: "", specialAssistance: "", employeePf: "", employerPf: "",
+          effectiveFrom: format(new Date(), "yyyy-MM-dd")
+        });
         queryClient.invalidateQueries({ queryKey: getListSalaryStructuresQueryKey() });
       },
       onError: (err) => toast({ title: "Failed to save structure", description: String(err), variant: "destructive" })
@@ -71,14 +78,20 @@ export default function PayrollPage() {
   });
 
   const handleCreateStructure = () => {
-    const combinedSpecial = (Number(structureData.specialAllowance) || 0) + (Number(structureData.medicalAllowance) || 0);
     createStructure.mutate({
       data: {
         employeeId: Number(structureData.employeeId),
         basic: Number(structureData.basic),
         hra: Number(structureData.hra) || undefined,
-        specialAllowance: combinedSpecial || undefined,
+        specialAllowance: Number(structureData.specialAllowance) || undefined,
         conveyance: Number(structureData.conveyance) || undefined,
+        telephoneReimbursement: Number(structureData.telephoneReimbursement) || undefined,
+        medicalAllowance: Number(structureData.medicalAllowance) || undefined,
+        educationAllowance: Number(structureData.educationAllowance) || undefined,
+        gradeAllowance: Number(structureData.gradeAllowance) || undefined,
+        specialAssistance: Number(structureData.specialAssistance) || undefined,
+        employeePf: Number(structureData.employeePf) || undefined,
+        employerPf: Number(structureData.employerPf) || undefined,
         effectiveFrom: structureData.effectiveFrom,
       }
     });
@@ -250,7 +263,28 @@ export default function PayrollPage() {
                     <div className="grid grid-cols-2 gap-4">
                       <div className="grid gap-2">
                         <Label>Basic (₹) *</Label>
-                        <Input type="number" value={structureData.basic} onChange={e => setStructureData({ ...structureData, basic: e.target.value })} placeholder="0" />
+                        <Input type="number" value={structureData.basic} onChange={e => {
+                          const val = e.target.value;
+                          const basicNum = Number(val) || 0;
+                          if (basicNum > 0) {
+                            setStructureData({
+                              ...structureData,
+                              basic: val,
+                              hra: String(Math.round(basicNum * 0.5)),
+                              specialAllowance: String(Math.round(basicNum * 0.5)),
+                              conveyance: structureData.conveyance || "0",
+                              telephoneReimbursement: String(Math.round(basicNum * 0.125)),
+                              medicalAllowance: String(Math.round(basicNum * 0.36)),
+                              educationAllowance: String(Math.round(basicNum * 0.015)),
+                              gradeAllowance: structureData.gradeAllowance || "0",
+                              specialAssistance: structureData.specialAssistance || "0",
+                              employeePf: String(Math.min(Math.round(basicNum * 0.12), 1800)),
+                              employerPf: String(Math.min(Math.round(basicNum * 0.12), 1800)),
+                            });
+                          } else {
+                            setStructureData({ ...structureData, basic: val });
+                          }
+                        }} placeholder="0" />
                       </div>
                       <div className="grid gap-2">
                         <Label>HRA (₹)</Label>
@@ -264,24 +298,69 @@ export default function PayrollPage() {
                         <Label>Conveyance (₹)</Label>
                         <Input type="number" value={structureData.conveyance} onChange={e => setStructureData({ ...structureData, conveyance: e.target.value })} placeholder="0" />
                       </div>
-                      <div className="grid gap-2 col-span-2">
+                      <div className="grid gap-2">
+                        <Label>Telephone Reimbursement (₹)</Label>
+                        <Input type="number" value={structureData.telephoneReimbursement} onChange={e => setStructureData({ ...structureData, telephoneReimbursement: e.target.value })} placeholder="0" />
+                      </div>
+                      <div className="grid gap-2">
                         <Label>Medical Allowance (₹)</Label>
                         <Input type="number" value={structureData.medicalAllowance} onChange={e => setStructureData({ ...structureData, medicalAllowance: e.target.value })} placeholder="0" />
                       </div>
-                    </div>
-                    {structureData.basic && (
-                      <div className="bg-muted/50 rounded-md p-3 text-sm">
-                        <span className="text-muted-foreground">Estimated CTC: </span>
-                        <span className="font-semibold">₹{(
-                          (Number(structureData.basic) || 0) +
-                          (Number(structureData.hra) || 0) +
-                          (Number(structureData.specialAllowance) || 0) +
-                          (Number(structureData.conveyance) || 0) +
-                          (Number(structureData.medicalAllowance) || 0)
-                        ).toLocaleString()}</span>
-                        <span className="text-muted-foreground"> / month</span>
+                      <div className="grid gap-2">
+                        <Label>Education Allowance (₹)</Label>
+                        <Input type="number" value={structureData.educationAllowance} onChange={e => setStructureData({ ...structureData, educationAllowance: e.target.value })} placeholder="0" />
                       </div>
-                    )}
+                      <div className="grid gap-2">
+                        <Label>Grade Allowance (₹)</Label>
+                        <Input type="number" value={structureData.gradeAllowance} onChange={e => setStructureData({ ...structureData, gradeAllowance: e.target.value })} placeholder="0" />
+                      </div>
+                      <div className="grid gap-2 col-span-2">
+                        <Label>Special Assistance Allowance (in lieu of Chauffer) (₹)</Label>
+                        <Input type="number" value={structureData.specialAssistance} onChange={e => setStructureData({ ...structureData, specialAssistance: e.target.value })} placeholder="0" />
+                      </div>
+                      <div className="grid gap-2">
+                        <Label>Employee PF (₹)</Label>
+                        <Input type="number" value={structureData.employeePf} onChange={e => setStructureData({ ...structureData, employeePf: e.target.value })} placeholder="0" />
+                      </div>
+                      <div className="grid gap-2">
+                        <Label>Employer PF (₹)</Label>
+                        <Input type="number" value={structureData.employerPf} onChange={e => setStructureData({ ...structureData, employerPf: e.target.value })} placeholder="0" />
+                      </div>
+                    </div>
+                    {structureData.basic && (() => {
+                      const basic = Number(structureData.basic) || 0;
+                      const hra = Number(structureData.hra) || 0;
+                      const specialAllowance = Number(structureData.specialAllowance) || 0;
+                      const conveyance = Number(structureData.conveyance) || 0;
+                      const telephone = Number(structureData.telephoneReimbursement) || 0;
+                      const medical = Number(structureData.medicalAllowance) || 0;
+                      const education = Number(structureData.educationAllowance) || 0;
+                      const grade = Number(structureData.gradeAllowance) || 0;
+                      const assistance = Number(structureData.specialAssistance) || 0;
+                      const employeePf = Number(structureData.employeePf) || 0;
+                      const employerPf = Number(structureData.employerPf) || 0;
+
+                      const slabASum = basic + hra + specialAllowance + conveyance + telephone + medical + education + grade + assistance;
+                      const slabBSum = employeePf + employerPf;
+                      const netTakeHome = slabASum - slabBSum;
+
+                      return (
+                        <div className="bg-muted/50 border rounded-lg p-4 space-y-2 text-xs">
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Net Salary (Slab A Total):</span>
+                            <span className="font-semibold text-foreground">₹{slabASum.toLocaleString()} / mo</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">PF Deductions (Slab B Total):</span>
+                            <span className="font-semibold text-destructive">₹{slabBSum.toLocaleString()} / mo</span>
+                          </div>
+                          <div className="border-t pt-2 flex justify-between text-sm font-bold">
+                            <span className="text-primary">Net Take Home (A - B):</span>
+                            <span className="text-success">₹{netTakeHome.toLocaleString()} / mo</span>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                   <DialogFooter>
                     <Button onClick={handleCreateStructure} disabled={createStructure.isPending || !structureData.employeeId || !structureData.basic}>
@@ -298,15 +377,29 @@ export default function PayrollPage() {
                     <TableHead>Employee</TableHead>
                     <TableHead>Effective From</TableHead>
                     <TableHead>Basic</TableHead>
-                    <TableHead>HRA</TableHead>
-                    <TableHead>Special</TableHead>
-                    <TableHead>Conveyance</TableHead>
-                    <TableHead className="text-right">Total CTC</TableHead>
+                    <TableHead>Slab A (Net Salary)</TableHead>
+                    <TableHead>Slab B (PF Deduct)</TableHead>
+                    <TableHead className="text-right">Net Take Home (A-B)</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {structures?.length ? structures.map((s: any) => {
-                    const ctc = Number(s.basic) + Number(s.hra) + Number(s.specialAllowance) + Number(s.conveyance) + (Number(s.medicalAllowance) || 0);
+                    const basic = Number(s.basic) || 0;
+                    const hra = Number(s.hra) || 0;
+                    const special = Number(s.specialAllowance) || 0;
+                    const conveyance = Number(s.conveyance) || 0;
+                    const telephone = Number(s.telephoneReimbursement) || 0;
+                    const medical = Number(s.medicalAllowance) || 0;
+                    const education = Number(s.educationAllowance) || 0;
+                    const grade = Number(s.gradeAllowance) || 0;
+                    const assistance = Number(s.specialAssistance) || 0;
+                    const employeePf = Number(s.employeePf) || 0;
+                    const employerPf = Number(s.employerPf) || 0;
+
+                    const slabA = basic + hra + special + conveyance + telephone + medical + education + grade + assistance;
+                    const slabB = employeePf + employerPf;
+                    const netTakeHome = slabA - slabB;
+
                     const emp = employees?.find(e => e.id === s.employeeId);
                     return (
                       <TableRow key={s.id}>
@@ -314,11 +407,10 @@ export default function PayrollPage() {
                           {emp ? `${emp.firstName} ${emp.lastName}` : `EMP #${s.employeeId}`}
                         </TableCell>
                         <TableCell>{s.effectiveFrom ? format(new Date(s.effectiveFrom), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell>₹{Number(s.basic).toLocaleString()}</TableCell>
-                        <TableCell>₹{Number(s.hra).toLocaleString()}</TableCell>
-                        <TableCell>₹{Number(s.specialAllowance).toLocaleString()}</TableCell>
-                        <TableCell>₹{Number(s.conveyance).toLocaleString()}</TableCell>
-                        <TableCell className="text-right font-bold text-primary">₹{ctc.toLocaleString()}</TableCell>
+                        <TableCell>₹{basic.toLocaleString()}</TableCell>
+                        <TableCell>₹{slabA.toLocaleString()}</TableCell>
+                        <TableCell className="text-destructive">₹{slabB.toLocaleString()}</TableCell>
+                        <TableCell className="text-right font-bold text-success">₹{netTakeHome.toLocaleString()}</TableCell>
                       </TableRow>
                     );
                   }) : (
@@ -426,7 +518,7 @@ export default function PayrollPage() {
                   </div>
 
                   {/* Attendance Info Grid */}
-                  <div className="bg-muted/30 rounded-md p-2.5 mb-4 text-[11px] grid grid-cols-4 gap-4 text-center border">
+                  <div className="bg-muted/30 rounded-md p-2.5 mb-4 text-[11px] grid grid-cols-5 gap-4 text-center border">
                     <div>
                       <div className="text-muted-foreground font-medium">Working Days</div>
                       <div className="text-xs font-semibold mt-0.5">26</div>
@@ -440,8 +532,12 @@ export default function PayrollPage() {
                       <div className="text-xs font-semibold text-amber-600 mt-0.5">{selectedPayslip.halfDays}</div>
                     </div>
                     <div>
-                      <div className="text-muted-foreground font-medium">LOP Days</div>
+                      <div className="text-muted-foreground font-medium">Absent Days (LOP)</div>
                       <div className="text-xs font-semibold text-destructive mt-0.5">{selectedPayslip.lopDays}</div>
+                    </div>
+                    <div>
+                      <div className="text-muted-foreground font-medium">Leave Days</div>
+                      <div className="text-xs font-semibold text-emerald-600 mt-0.5">{selectedPayslip.leaveDays || 0}</div>
                     </div>
                   </div>
 
@@ -460,20 +556,36 @@ export default function PayrollPage() {
                           <span className="font-medium">₹{Number(selectedPayslip.hra).toLocaleString()}</span>
                         </div>
                         <div className="flex justify-between px-3 py-1.5">
-                          <span>Conveyance</span>
-                          <span className="font-medium">₹{Number(selectedPayslip.conveyance).toLocaleString()}</span>
-                        </div>
-                        <div className="flex justify-between px-3 py-1.5">
                           <span>Special Allowance</span>
                           <span className="font-medium">₹{Number(selectedPayslip.specialAllowance).toLocaleString()}</span>
                         </div>
                         <div className="flex justify-between px-3 py-1.5">
-                          <span>Bonus</span>
-                          <span className="font-medium">₹{Number(selectedPayslip.bonus).toLocaleString()}</span>
+                          <span>Conveyance</span>
+                          <span className="font-medium">₹{Number(selectedPayslip.conveyance).toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between px-3 py-1.5">
+                          <span>Telephone Reimbursement</span>
+                          <span className="font-medium">₹{Number(selectedPayslip.telephoneReimbursement || 0).toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between px-3 py-1.5">
+                          <span>Medical Allowance</span>
+                          <span className="font-medium">₹{Number(selectedPayslip.medicalAllowance || 0).toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between px-3 py-1.5">
+                          <span>Education Allowance</span>
+                          <span className="font-medium">₹{Number(selectedPayslip.educationAllowance || 0).toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between px-3 py-1.5">
+                          <span>Grade Allowance</span>
+                          <span className="font-medium">₹{Number(selectedPayslip.gradeAllowance || 0).toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between px-3 py-1.5">
+                          <span>Special Assistance Allowance</span>
+                          <span className="font-medium">₹{Number(selectedPayslip.specialAssistance || 0).toLocaleString()}</span>
                         </div>
                         <div className="flex justify-between px-3 py-1.5">
                           <span>Incentives</span>
-                          <span className="font-medium">₹{Number(selectedPayslip.incentives).toLocaleString()}</span>
+                          <span className="font-medium">₹{Number(selectedPayslip.incentives || 0).toLocaleString()}</span>
                         </div>
                       </div>
                     </div>
@@ -482,8 +594,12 @@ export default function PayrollPage() {
                       <div className="bg-muted px-3 py-1.5 font-bold border-b text-foreground">Deductions</div>
                       <div className="divide-y">
                         <div className="flex justify-between px-3 py-1.5">
-                          <span>PF Deduction</span>
+                          <span>Employee PF</span>
                           <span className="font-medium">₹{Number(selectedPayslip.pfDeduction).toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between px-3 py-1.5">
+                          <span>Employer PF</span>
+                          <span className="font-medium">₹{Number(selectedPayslip.employerPf || 0).toLocaleString()}</span>
                         </div>
                         <div className="flex justify-between px-3 py-1.5">
                           <span>ESI Deduction</span>
@@ -498,11 +614,23 @@ export default function PayrollPage() {
                           <span className="font-medium">₹{Number(selectedPayslip.professionalTax).toLocaleString()}</span>
                         </div>
                         <div className="flex justify-between px-3 py-1.5 text-transparent select-none">
-                          <span>Placeholder</span>
+                          <span>Spacer</span>
                           <span>—</span>
                         </div>
                         <div className="flex justify-between px-3 py-1.5 text-transparent select-none">
-                          <span>Placeholder</span>
+                          <span>Spacer</span>
+                          <span>—</span>
+                        </div>
+                        <div className="flex justify-between px-3 py-1.5 text-transparent select-none">
+                          <span>Spacer</span>
+                          <span>—</span>
+                        </div>
+                        <div className="flex justify-between px-3 py-1.5 text-transparent select-none">
+                          <span>Spacer</span>
+                          <span>—</span>
+                        </div>
+                        <div className="flex justify-between px-3 py-1.5 text-transparent select-none">
+                          <span>Spacer</span>
                           <span>—</span>
                         </div>
                       </div>

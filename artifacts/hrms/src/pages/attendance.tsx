@@ -69,6 +69,12 @@ export default function AttendancePage() {
 
   const [month, setMonth] = useState(format(new Date(), "yyyy-MM"));
   const [previewSelfie, setPreviewSelfie] = useState<string | null>(null);
+  const [selectedRemarks, setSelectedRemarks] = useState<{
+    employeeName: string;
+    date: string;
+    eodRemarks?: string | null;
+    remarks?: string | null;
+  } | null>(null);
   // Employees always see only their own records — lock the filter to their employee ID
   const [employeeFilter, setEmployeeFilter] = useState<string>(
     isEmployee && user?.employeeId ? user.employeeId.toString() : "all"
@@ -655,9 +661,28 @@ export default function AttendancePage() {
                           {record.approvalStatus || "Pending"}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-sm max-w-xs truncate" title={record.eodRemarks || ""}>{
-                        record.eodRemarks ? <span className="text-muted-foreground">{record.eodRemarks}</span> : <span className="text-xs text-muted-foreground">—</span>
-                      }</TableCell>
+                      <TableCell
+                        className="text-sm max-w-xs truncate cursor-pointer hover:text-primary transition-colors font-medium"
+                        title={record.eodRemarks || record.remarks || ""}
+                        onClick={() => {
+                          if (record.eodRemarks || record.remarks) {
+                            setSelectedRemarks({
+                              employeeName: record.employeeName || `EMP #${record.employeeId}`,
+                              date: record.date,
+                              eodRemarks: record.eodRemarks,
+                              remarks: record.remarks,
+                            });
+                          }
+                        }}
+                      >
+                        {record.eodRemarks ? (
+                          <span className="text-primary hover:underline">{record.eodRemarks}</span>
+                        ) : record.remarks ? (
+                          <span className="text-muted-foreground">{record.remarks}</span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
                       {canApprove && (
                         <TableCell className="text-right">
                           {!record.placeholderAbsent && record.approvalStatus !== "Approved" && record.approvalStatus !== "Rejected" && (
@@ -1166,6 +1191,50 @@ export default function AttendancePage() {
           </div>
           <DialogFooter>
             <Button type="button" onClick={() => setPreviewSelfie(null)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Remarks/EOD Description View Dialog */}
+      <Dialog open={!!selectedRemarks} onOpenChange={(open) => !open && setSelectedRemarks(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Remarks & Description</DialogTitle>
+          </DialogHeader>
+          {selectedRemarks && (
+            <div className="space-y-4 py-2">
+              <div className="flex justify-between items-center text-xs text-muted-foreground border-b pb-2">
+                <div>
+                  <span className="font-semibold text-foreground">{selectedRemarks.employeeName}</span>
+                </div>
+                <div>
+                  <span>{format(new Date(selectedRemarks.date), "dd MMM yyyy")}</span>
+                </div>
+              </div>
+              
+              {selectedRemarks.eodRemarks && (
+                <div className="space-y-1">
+                  <span className="text-xs font-semibold text-primary block">End of Day (EOD) Remarks:</span>
+                  <p className="text-sm bg-muted/40 border p-3 rounded-lg whitespace-pre-wrap leading-relaxed text-foreground">
+                    {selectedRemarks.eodRemarks}
+                  </p>
+                </div>
+              )}
+              
+              {selectedRemarks.remarks && (
+                <div className="space-y-1">
+                  <span className="text-xs font-semibold text-muted-foreground block">General Remarks / Notes:</span>
+                  <p className="text-sm bg-muted/40 border p-3 rounded-lg whitespace-pre-wrap leading-relaxed text-foreground">
+                    {selectedRemarks.remarks}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+          <DialogFooter>
+            <Button type="button" onClick={() => setSelectedRemarks(null)}>
               Close
             </Button>
           </DialogFooter>

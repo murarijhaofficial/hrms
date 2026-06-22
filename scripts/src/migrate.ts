@@ -300,14 +300,21 @@ async function main() {
       present_days      DOUBLE PRECISION DEFAULT 0,
       half_days         DOUBLE PRECISION DEFAULT 0,
       lop_days          DOUBLE PRECISION DEFAULT 0,
+      leave_days        DOUBLE PRECISION DEFAULT 0,
       basic             DOUBLE PRECISION DEFAULT 0,
       hra               DOUBLE PRECISION DEFAULT 0,
       special_allowance DOUBLE PRECISION DEFAULT 0,
       conveyance        DOUBLE PRECISION DEFAULT 0,
+      telephone_reimbursement DOUBLE PRECISION DEFAULT 0,
+      medical_allowance DOUBLE PRECISION DEFAULT 0,
+      education_allowance DOUBLE PRECISION DEFAULT 0,
+      grade_allowance   DOUBLE PRECISION DEFAULT 0,
+      special_assistance DOUBLE PRECISION DEFAULT 0,
       bonus             DOUBLE PRECISION DEFAULT 0,
       incentives        DOUBLE PRECISION DEFAULT 0,
       gross_salary      DOUBLE PRECISION DEFAULT 0,
       pf_deduction      DOUBLE PRECISION DEFAULT 0,
+      employer_pf       DOUBLE PRECISION DEFAULT 0,
       esi_deduction     DOUBLE PRECISION DEFAULT 0,
       tds_deduction     DOUBLE PRECISION DEFAULT 0,
       professional_tax  DOUBLE PRECISION DEFAULT 0,
@@ -319,6 +326,14 @@ async function main() {
     )
   `, "payroll table");
 
+  await run(`ALTER TABLE payroll ADD COLUMN IF NOT EXISTS leave_days DOUBLE PRECISION DEFAULT 0`, "payroll.leave_days");
+  await run(`ALTER TABLE payroll ADD COLUMN IF NOT EXISTS telephone_reimbursement DOUBLE PRECISION DEFAULT 0`, "payroll.telephone_reimbursement");
+  await run(`ALTER TABLE payroll ADD COLUMN IF NOT EXISTS medical_allowance DOUBLE PRECISION DEFAULT 0`, "payroll.medical_allowance");
+  await run(`ALTER TABLE payroll ADD COLUMN IF NOT EXISTS education_allowance DOUBLE PRECISION DEFAULT 0`, "payroll.education_allowance");
+  await run(`ALTER TABLE payroll ADD COLUMN IF NOT EXISTS grade_allowance DOUBLE PRECISION DEFAULT 0`, "payroll.grade_allowance");
+  await run(`ALTER TABLE payroll ADD COLUMN IF NOT EXISTS special_assistance DOUBLE PRECISION DEFAULT 0`, "payroll.special_assistance");
+  await run(`ALTER TABLE payroll ADD COLUMN IF NOT EXISTS employer_pf DOUBLE PRECISION DEFAULT 0`, "payroll.employer_pf");
+
   // ── salary_structures ─────────────────────────────────────────────────────
   await run(`
     CREATE TABLE IF NOT EXISTS salary_structures (
@@ -329,9 +344,24 @@ async function main() {
       hra               DOUBLE PRECISION NOT NULL DEFAULT 0,
       special_allowance DOUBLE PRECISION NOT NULL DEFAULT 0,
       conveyance        DOUBLE PRECISION NOT NULL DEFAULT 0,
+      telephone_reimbursement DOUBLE PRECISION NOT NULL DEFAULT 0,
+      medical_allowance DOUBLE PRECISION NOT NULL DEFAULT 0,
+      education_allowance DOUBLE PRECISION NOT NULL DEFAULT 0,
+      grade_allowance   DOUBLE PRECISION NOT NULL DEFAULT 0,
+      special_assistance DOUBLE PRECISION NOT NULL DEFAULT 0,
+      employee_pf       DOUBLE PRECISION NOT NULL DEFAULT 0,
+      employer_pf       DOUBLE PRECISION NOT NULL DEFAULT 0,
       created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `, "salary_structures table");
+
+  await run(`ALTER TABLE salary_structures ADD COLUMN IF NOT EXISTS telephone_reimbursement DOUBLE PRECISION DEFAULT 0`, "salary_structures.telephone_reimbursement");
+  await run(`ALTER TABLE salary_structures ADD COLUMN IF NOT EXISTS medical_allowance DOUBLE PRECISION DEFAULT 0`, "salary_structures.medical_allowance");
+  await run(`ALTER TABLE salary_structures ADD COLUMN IF NOT EXISTS education_allowance DOUBLE PRECISION DEFAULT 0`, "salary_structures.education_allowance");
+  await run(`ALTER TABLE salary_structures ADD COLUMN IF NOT EXISTS grade_allowance DOUBLE PRECISION DEFAULT 0`, "salary_structures.grade_allowance");
+  await run(`ALTER TABLE salary_structures ADD COLUMN IF NOT EXISTS special_assistance DOUBLE PRECISION DEFAULT 0`, "salary_structures.special_assistance");
+  await run(`ALTER TABLE salary_structures ADD COLUMN IF NOT EXISTS employee_pf DOUBLE PRECISION DEFAULT 0`, "salary_structures.employee_pf");
+  await run(`ALTER TABLE salary_structures ADD COLUMN IF NOT EXISTS employer_pf DOUBLE PRECISION DEFAULT 0`, "salary_structures.employer_pf");
 
   // ── jobs ──────────────────────────────────────────────────────────────────
   await run(`

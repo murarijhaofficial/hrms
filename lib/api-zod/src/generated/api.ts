@@ -864,14 +864,21 @@ export const ListPayrollResponseItem = zod.object({
   "presentDays": zod.number().optional(),
   "halfDays": zod.number().optional(),
   "lopDays": zod.number().optional(),
+  "leaveDays": zod.number().optional(),
   "basic": zod.number().optional(),
   "hra": zod.number().optional(),
   "specialAllowance": zod.number().optional(),
   "conveyance": zod.number().optional(),
+  "telephoneReimbursement": zod.number().optional(),
+  "medicalAllowance": zod.number().optional(),
+  "educationAllowance": zod.number().optional(),
+  "gradeAllowance": zod.number().optional(),
+  "specialAssistance": zod.number().optional(),
   "bonus": zod.number().optional(),
   "incentives": zod.number().optional(),
   "grossSalary": zod.number(),
   "pfDeduction": zod.number().optional(),
+  "employerPf": zod.number().optional(),
   "esiDeduction": zod.number().optional(),
   "tdsDeduction": zod.number().optional(),
   "professionalTax": zod.number().optional(),
@@ -902,14 +909,21 @@ export const GetPayrollRecordResponse = zod.object({
   "presentDays": zod.number().optional(),
   "halfDays": zod.number().optional(),
   "lopDays": zod.number().optional(),
+  "leaveDays": zod.number().optional(),
   "basic": zod.number().optional(),
   "hra": zod.number().optional(),
   "specialAllowance": zod.number().optional(),
   "conveyance": zod.number().optional(),
+  "telephoneReimbursement": zod.number().optional(),
+  "medicalAllowance": zod.number().optional(),
+  "educationAllowance": zod.number().optional(),
+  "gradeAllowance": zod.number().optional(),
+  "specialAssistance": zod.number().optional(),
   "bonus": zod.number().optional(),
   "incentives": zod.number().optional(),
   "grossSalary": zod.number(),
   "pfDeduction": zod.number().optional(),
+  "employerPf": zod.number().optional(),
   "esiDeduction": zod.number().optional(),
   "tdsDeduction": zod.number().optional(),
   "professionalTax": zod.number().optional(),
@@ -930,6 +944,13 @@ export const ListSalaryStructuresResponseItem = zod.object({
   "hra": zod.number().optional(),
   "specialAllowance": zod.number().optional(),
   "conveyance": zod.number().optional(),
+  "telephoneReimbursement": zod.number().optional(),
+  "medicalAllowance": zod.number().optional(),
+  "educationAllowance": zod.number().optional(),
+  "gradeAllowance": zod.number().optional(),
+  "specialAssistance": zod.number().optional(),
+  "employeePf": zod.number().optional(),
+  "employerPf": zod.number().optional(),
   "ctc": zod.number().optional(),
   "createdAt": zod.string().optional()
 })
@@ -942,7 +963,14 @@ export const CreateSalaryStructureBody = zod.object({
   "basic": zod.number(),
   "hra": zod.number().nullish(),
   "specialAllowance": zod.number().nullish(),
-  "conveyance": zod.number().nullish()
+  "conveyance": zod.number().nullish(),
+  "telephoneReimbursement": zod.number().nullish(),
+  "medicalAllowance": zod.number().nullish(),
+  "educationAllowance": zod.number().nullish(),
+  "gradeAllowance": zod.number().nullish(),
+  "specialAssistance": zod.number().nullish(),
+  "employeePf": zod.number().nullish(),
+  "employerPf": zod.number().nullish()
 })
 
 
@@ -955,7 +983,14 @@ export const UpdateSalaryStructureBody = zod.object({
   "basic": zod.number().nullish(),
   "hra": zod.number().nullish(),
   "specialAllowance": zod.number().nullish(),
-  "conveyance": zod.number().nullish()
+  "conveyance": zod.number().nullish(),
+  "telephoneReimbursement": zod.number().nullish(),
+  "medicalAllowance": zod.number().nullish(),
+  "educationAllowance": zod.number().nullish(),
+  "gradeAllowance": zod.number().nullish(),
+  "specialAssistance": zod.number().nullish(),
+  "employeePf": zod.number().nullish(),
+  "employerPf": zod.number().nullish()
 })
 
 export const UpdateSalaryStructureResponse = zod.object({
@@ -967,6 +1002,13 @@ export const UpdateSalaryStructureResponse = zod.object({
   "hra": zod.number().optional(),
   "specialAllowance": zod.number().optional(),
   "conveyance": zod.number().optional(),
+  "telephoneReimbursement": zod.number().optional(),
+  "medicalAllowance": zod.number().optional(),
+  "educationAllowance": zod.number().optional(),
+  "gradeAllowance": zod.number().optional(),
+  "specialAssistance": zod.number().optional(),
+  "employeePf": zod.number().optional(),
+  "employerPf": zod.number().optional(),
   "ctc": zod.number().optional(),
   "createdAt": zod.string().optional()
 })

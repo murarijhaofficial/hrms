@@ -132,5 +132,22 @@ export async function runMigrations(): Promise<void> {
     )
   `, "leave_balances table");
 
+  // ── payroll & salary_structures field updates ─────────────────────────────────
+  await run(`ALTER TABLE payroll ADD COLUMN IF NOT EXISTS leave_days REAL NOT NULL DEFAULT 0`, "payroll.leave_days");
+  await run(`ALTER TABLE payroll ADD COLUMN IF NOT EXISTS telephone_reimbursement REAL NOT NULL DEFAULT 0`, "payroll.telephone_reimbursement");
+  await run(`ALTER TABLE payroll ADD COLUMN IF NOT EXISTS medical_allowance REAL NOT NULL DEFAULT 0`, "payroll.medical_allowance");
+  await run(`ALTER TABLE payroll ADD COLUMN IF NOT EXISTS education_allowance REAL NOT NULL DEFAULT 0`, "payroll.education_allowance");
+  await run(`ALTER TABLE payroll ADD COLUMN IF NOT EXISTS grade_allowance REAL NOT NULL DEFAULT 0`, "payroll.grade_allowance");
+  await run(`ALTER TABLE payroll ADD COLUMN IF NOT EXISTS special_assistance REAL NOT NULL DEFAULT 0`, "payroll.special_assistance");
+  await run(`ALTER TABLE payroll ADD COLUMN IF NOT EXISTS employer_pf REAL NOT NULL DEFAULT 0`, "payroll.employer_pf");
+
+  await run(`ALTER TABLE salary_structures ADD COLUMN IF NOT EXISTS telephone_reimbursement REAL NOT NULL DEFAULT 0`, "salary_structures.telephone_reimbursement");
+  await run(`ALTER TABLE salary_structures ADD COLUMN IF NOT EXISTS medical_allowance REAL NOT NULL DEFAULT 0`, "salary_structures.medical_allowance");
+  await run(`ALTER TABLE salary_structures ADD COLUMN IF NOT EXISTS education_allowance REAL NOT NULL DEFAULT 0`, "salary_structures.education_allowance");
+  await run(`ALTER TABLE salary_structures ADD COLUMN IF NOT EXISTS grade_allowance REAL NOT NULL DEFAULT 0`, "salary_structures.grade_allowance");
+  await run(`ALTER TABLE salary_structures ADD COLUMN IF NOT EXISTS special_assistance REAL NOT NULL DEFAULT 0`, "salary_structures.special_assistance");
+  await run(`ALTER TABLE salary_structures ADD COLUMN IF NOT EXISTS employee_pf REAL NOT NULL DEFAULT 0`, "salary_structures.employee_pf");
+  await run(`ALTER TABLE salary_structures ADD COLUMN IF NOT EXISTS employer_pf REAL NOT NULL DEFAULT 0`, "salary_structures.employer_pf");
+
   console.log("[migrate] Done.");
 }

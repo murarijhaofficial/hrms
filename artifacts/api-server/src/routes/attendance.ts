@@ -19,6 +19,7 @@ import {
   CreateOfficeLocationBody,
 } from "@workspace/api-zod";
 import { protect, authorize } from "../middlewares/auth.js";
+import { syncAbsentAttendance } from "../lib/attendance-sync.js";
 
 const router: IRouter = Router();
 
@@ -95,6 +96,13 @@ router.get("/attendance", protect, async (req, res): Promise<void> => {
     return;
   }
   const { employeeId, date, month } = query.data;
+
+  // Sync absent/leave days before querying
+  if (employeeId) {
+    await syncAbsentAttendance(employeeId);
+  } else {
+    await syncAbsentAttendance();
+  }
 
   const rows = await db
     .select({
@@ -358,6 +366,13 @@ router.get("/attendance/summary", protect, async (req, res): Promise<void> => {
     return;
   }
 
+  const employeeId = query.data.employeeId;
+  if (employeeId) {
+    await syncAbsentAttendance(employeeId);
+  } else {
+    await syncAbsentAttendance();
+  }
+
   const month = query.data.month ?? new Date().toISOString().slice(0, 7);
 
   const rows = await db
@@ -394,6 +409,7 @@ router.get("/attendance/summary", protect, async (req, res): Promise<void> => {
 
 // ── Today's Attendance ─────────────────────────────────
 router.get("/attendance/today", protect, async (_req, res): Promise<void> => {
+  await syncAbsentAttendance();
   const today = new Date().toISOString().split("T")[0];
   const totalEmployees = await db
     .select({ count: sql<number>`count(*)::int` })

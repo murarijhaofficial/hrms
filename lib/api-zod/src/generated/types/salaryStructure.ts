@@ -16,6 +16,13 @@ export interface SalaryStructure {
   hra?: number;
   specialAllowance?: number;
   conveyance?: number;
+  telephoneReimbursement?: number;
+  medicalAllowance?: number;
+  educationAllowance?: number;
+  gradeAllowance?: number;
+  specialAssistance?: number;
+  employeePf?: number;
+  employerPf?: number;
   ctc?: number;
   createdAt?: string;
 }

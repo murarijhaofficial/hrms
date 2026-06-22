@@ -556,14 +556,21 @@ export interface PayrollRecord {
   presentDays?: number;
   halfDays?: number;
   lopDays?: number;
+  leaveDays?: number;
   basic?: number;
   hra?: number;
   specialAllowance?: number;
   conveyance?: number;
+  telephoneReimbursement?: number;
+  medicalAllowance?: number;
+  educationAllowance?: number;
+  gradeAllowance?: number;
+  specialAssistance?: number;
   bonus?: number;
   incentives?: number;
   grossSalary: number;
   pfDeduction?: number;
+  employerPf?: number;
   esiDeduction?: number;
   tdsDeduction?: number;
   professionalTax?: number;
@@ -591,6 +598,13 @@ export interface SalaryStructure {
   hra?: number;
   specialAllowance?: number;
   conveyance?: number;
+  telephoneReimbursement?: number;
+  medicalAllowance?: number;
+  educationAllowance?: number;
+  gradeAllowance?: number;
+  specialAssistance?: number;
+  employeePf?: number;
+  employerPf?: number;
   ctc?: number;
   createdAt?: string;
 }
@@ -605,6 +619,20 @@ export interface SalaryStructureInput {
   specialAllowance?: number | null;
   /** @nullable */
   conveyance?: number | null;
+  /** @nullable */
+  telephoneReimbursement?: number | null;
+  /** @nullable */
+  medicalAllowance?: number | null;
+  /** @nullable */
+  educationAllowance?: number | null;
+  /** @nullable */
+  gradeAllowance?: number | null;
+  /** @nullable */
+  specialAssistance?: number | null;
+  /** @nullable */
+  employeePf?: number | null;
+  /** @nullable */
+  employerPf?: number | null;
 }
 
 export interface SalaryStructureUpdate {
@@ -618,6 +646,20 @@ export interface SalaryStructureUpdate {
   specialAllowance?: number | null;
   /** @nullable */
   conveyance?: number | null;
+  /** @nullable */
+  telephoneReimbursement?: number | null;
+  /** @nullable */
+  medicalAllowance?: number | null;
+  /** @nullable */
+  educationAllowance?: number | null;
+  /** @nullable */
+  gradeAllowance?: number | null;
+  /** @nullable */
+  specialAssistance?: number | null;
+  /** @nullable */
+  employeePf?: number | null;
+  /** @nullable */
+  employerPf?: number | null;
 }
 
 export interface Job {
