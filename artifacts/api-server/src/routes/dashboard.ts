@@ -44,6 +44,32 @@ router.get("/dashboard/hr-summary", protect, async (_req, res): Promise<void> =>
     ORDER BY date
   `);
 
+  const todayKey = today.slice(5); // MM-DD
+  const todayEventsQuery = await db.execute(sql`
+    SELECT
+      id,
+      first_name,
+      last_name,
+      role,
+      date_of_birth,
+      anniversary_date
+    FROM employees
+    WHERE status = 'active'
+      AND (
+        (date_of_birth IS NOT NULL AND to_char(date_of_birth, 'MM-DD') = ${todayKey})
+        OR (anniversary_date IS NOT NULL AND to_char(anniversary_date, 'MM-DD') = ${todayKey})
+      )
+    ORDER BY first_name, last_name
+  `);
+
+  const todayEvents = (todayEventsQuery.rows as Array<any>).map((row) => {
+    const name = `${row.first_name} ${row.last_name}`;
+    if (row.date_of_birth && to_char(row.date_of_birth, 'MM-DD') === todayKey) {
+      return { type: "Birthday", employeeId: row.id, employeeName: name, role: row.role };
+    }
+    return { type: "Anniversary", employeeId: row.id, employeeName: name, role: row.role };
+  });
+
   res.json({
     totalEmployees: allTotal?.count ?? 0,
     activeEmployees: total?.count ?? 0,
@@ -61,6 +87,7 @@ router.get("/dashboard/hr-summary", protect, async (_req, res): Promise<void> =>
     payrollProcessed: false,
     departmentBreakdown: deptBreakdown.rows as { departmentId: number; departmentName: string; count: number }[],
     attendanceTrend: (trend.rows as { date: string; present: number; absent: number; late: number }[]),
+    todayEvents,
   });
 });
 

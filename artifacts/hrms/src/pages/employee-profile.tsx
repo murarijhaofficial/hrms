@@ -62,6 +62,7 @@ function EditEmployeeDialog({
   const [form, setForm] = useState({
     firstName: "", lastName: "", phone: "", address: "",
     role: "", status: "", departmentId: "", designationId: "", managerId: "",
+    dateOfBirth: "", anniversaryDate: "",
     bankName: "", bankAccount: "", ifscCode: "", panNumber: "", aadharNumber: "",
     emergencyContact: "", profilePhoto: "", branch: "",
     fatherName: "", motherName: "", spouseName: "", maritalStatus: "",
@@ -81,6 +82,8 @@ function EditEmployeeDialog({
         departmentId: employee.departmentId?.toString() ?? "",
         designationId: employee.designationId?.toString() ?? "",
         managerId: employee.managerId?.toString() ?? "",
+        dateOfBirth: (employee as any).dateOfBirth ?? "",
+        anniversaryDate: (employee as any).anniversaryDate ?? "",
         bankName: employee.bankName ?? "",
         bankAccount: employee.bankAccount ?? "",
         ifscCode: employee.ifscCode ?? "",
@@ -135,6 +138,8 @@ function EditEmployeeDialog({
       lastName: form.lastName.trim(),
       phone: form.phone.trim() || null,
       address: form.address || null,
+      dateOfBirth: (form as any).dateOfBirth || null,
+      anniversaryDate: (form as any).anniversaryDate || null,
       profilePhoto: form.profilePhoto || null,
       bankName: form.bankName || null,
       bankAccount: form.bankAccount || null,
@@ -220,6 +225,16 @@ function EditEmployeeDialog({
             <div className="space-y-2">
               <Label>Address</Label>
               <Input value={form.address} onChange={(e) => set("address", e.target.value)} />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Date of Birth</Label>
+                <Input type="date" value={(form as any).dateOfBirth || ""} onChange={(e) => set("dateOfBirth", e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>Anniversary Date</Label>
+                <Input type="date" value={(form as any).anniversaryDate || ""} onChange={(e) => set("anniversaryDate", e.target.value)} />
+              </div>
             </div>
             <div className="space-y-2">
               <Label>Emergency Contact</Label>
@@ -770,6 +785,14 @@ export default function EmployeeProfile() {
                 <div className="flex items-center gap-2">
                   <Briefcase className="h-4 w-4" />
                   <span>{employee.designationName || "No Designation"}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CalendarDays className="h-4 w-4" />
+                  <span>{employee.dateOfBirth ? format(new Date(employee.dateOfBirth), "MMM d") : "DOB not set"}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CalendarDays className="h-4 w-4" />
+                  <span>{employee.anniversaryDate ? format(new Date(employee.anniversaryDate), "MMM d") : "Anniversary not set"}</span>
                 </div>
                 {employee.branch && (
                   <div className="flex items-center gap-2">

@@ -223,6 +223,37 @@ export default function Dashboard() {
       </div>
 
       <div className="grid gap-4 grid-cols-1 md:grid-cols-3">
+        <Card className="col-span-1">
+          <CardHeader>
+            <CardTitle>Today's HR Events</CardTitle>
+            <CardDescription>Birthdays and anniversaries</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {isLoadingDash ? (
+              <div className="space-y-4"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>
+            ) : (
+              <div className="space-y-3">
+                {(dashboard?.todayEvents || []).length > 0 ? (
+                  (dashboard?.todayEvents || []).map((event, idx) => (
+                    <div key={`${event.employeeId}-${event.type}-${idx}`} className="rounded-lg border border-border p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-medium">{event.employeeName}</p>
+                          <p className="text-xs text-muted-foreground">{event.role}</p>
+                        </div>
+                        <Badge className="rounded-full px-2 py-1 text-xs uppercase" variant="outline">
+                          {event.type}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-sm text-muted-foreground">No birthdays or anniversaries today.</div>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
         {/* Today's Attendance Summary */}
         <Card className="col-span-1">
           <CardHeader>

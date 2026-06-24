@@ -54,6 +54,14 @@ export async function runMigrations(): Promise<void> {
     "employees.manager_id"
   );
   await run(
+    `ALTER TABLE employees ADD COLUMN IF NOT EXISTS date_of_birth DATE`,
+    "employees.date_of_birth"
+  );
+  await run(
+    `ALTER TABLE employees ADD COLUMN IF NOT EXISTS anniversary_date DATE`,
+    "employees.anniversary_date"
+  );
+  await run(
     `ALTER TABLE employees ADD COLUMN IF NOT EXISTS bank_account TEXT`,
     "employees.bank_account"
   );

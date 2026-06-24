@@ -53,6 +53,8 @@ type EmployeeRow = {
   managerName?: string | null;
   profilePhoto?: string | null;
   address?: string | null;
+  dateOfBirth?: string | null;
+  anniversaryDate?: string | null;
   bankAccount?: string | null;
   ifscCode?: string | null;
   bankName?: string | null;
@@ -96,6 +98,8 @@ const EMPTY_FORM = {
   profilePhoto: "",
   branch: "",
   status: "active",
+  dateOfBirth: "",
+  anniversaryDate: "",
   pfNumber: "",
   esiNumber: "",
   incentives: "",
@@ -189,6 +193,8 @@ function EmployeeFormDialog({
       role: form.role,
       joiningDate: form.joiningDate,
       status: form.status || "active",
+      dateOfBirth: form.dateOfBirth || null,
+      anniversaryDate: form.anniversaryDate || null,
       departmentId: form.departmentId && form.departmentId !== "none" ? Number(form.departmentId) : null,
       designationId: form.designationId && form.designationId !== "none" ? Number(form.designationId) : null,
       managerId: form.managerId && form.managerId !== "none" ? Number(form.managerId) : null,
@@ -320,7 +326,16 @@ function EmployeeFormDialog({
                 <Input type="date" value={form.joiningDate} onChange={(e) => set("joiningDate", e.target.value)} />
               </div>
             </div>
-
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Date of Birth</Label>
+                <Input type="date" value={(form as any).dateOfBirth || ""} onChange={(e) => set("dateOfBirth", e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>Anniversary Date</Label>
+                <Input type="date" value={(form as any).anniversaryDate || ""} onChange={(e) => set("anniversaryDate", e.target.value)} />
+              </div>
+            </div>
             <div className="space-y-2">
               <Label>Address</Label>
               <Input value={form.address ?? ""} onChange={(e) => set("address", e.target.value)} placeholder="123 Main St, City" />

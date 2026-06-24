@@ -28,6 +28,8 @@ export const employeesTable = pgTable("employees", {
   role: text("role").notNull().default("Desk Employee"),
   status: text("status").notNull().default("active"),
   joiningDate: date("joining_date", { mode: "string" }).notNull(),
+  dateOfBirth: date("date_of_birth", { mode: "string" }),
+  anniversaryDate: date("anniversary_date", { mode: "string" }),
   departmentId: integer("department_id"),
   designationId: integer("designation_id"),
   managerId: integer("manager_id"),

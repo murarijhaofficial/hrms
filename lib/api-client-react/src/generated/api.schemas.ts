@@ -32,6 +32,10 @@ export interface Employee {
   /** @nullable */
   managerName?: string | null;
   /** @nullable */
+  dateOfBirth?: string | null;
+  /** @nullable */
+  anniversaryDate?: string | null;
+  /** @nullable */
   bankAccount?: string | null;
   /** @nullable */
   ifscCode?: string | null;
@@ -87,6 +91,10 @@ export interface EmployeeInput {
   designationId?: number | null;
   /** @nullable */
   managerId?: number | null;
+  /** @nullable */
+  dateOfBirth?: string | null;
+  /** @nullable */
+  anniversaryDate?: string | null;
   /** @nullable */
   bankAccount?: string | null;
   /** @nullable */
@@ -148,6 +156,10 @@ export interface EmployeeUpdate {
   designationId?: number | null;
   /** @nullable */
   managerId?: number | null;
+  /** @nullable */
+  dateOfBirth?: string | null;
+  /** @nullable */
+  anniversaryDate?: string | null;
   /** @nullable */
   bankAccount?: string | null;
   /** @nullable */
@@ -868,7 +880,15 @@ export interface HrDashboard {
   payrollMonth?: string;
   payrollProcessed?: boolean;
   departmentBreakdown?: DepartmentCount[];
+  todayEvents?: TodayEvent[];
   attendanceTrend?: AttendanceTrendItem[];
+}
+
+export interface TodayEvent {
+  type: string;
+  employeeId: number;
+  employeeName: string;
+  role: string;
 }
 
 export interface ManagerDashboard {
