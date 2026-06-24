@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, integer, date, real, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, integer, date, real, boolean, unique } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -39,7 +39,7 @@ export const attendanceTable = pgTable("attendance", {
   eodCollection: real("eod_collection"),
   eodRemarks: text("eod_remarks"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [unique("attendance_employee_date_unique").on(t.employeeId, t.date)]);
 
 export const locationTracksTable = pgTable("location_tracks", {
   id: serial("id").primaryKey(),

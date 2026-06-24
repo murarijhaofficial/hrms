@@ -90,7 +90,7 @@ export async function syncAbsentAttendance(employeeId?: number): Promise<void> {
     }
 
     if (batchInserts.length > 0) {
-      await db.insert(attendanceTable).values(batchInserts);
+      await db.insert(attendanceTable).values(batchInserts).onConflictDoNothing();
     }
   }
 }

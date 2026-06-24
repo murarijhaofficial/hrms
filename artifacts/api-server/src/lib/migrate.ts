@@ -149,5 +149,15 @@ export async function runMigrations(): Promise<void> {
   await run(`ALTER TABLE salary_structures ADD COLUMN IF NOT EXISTS employee_pf REAL NOT NULL DEFAULT 0`, "salary_structures.employee_pf");
   await run(`ALTER TABLE salary_structures ADD COLUMN IF NOT EXISTS employer_pf REAL NOT NULL DEFAULT 0`, "salary_structures.employer_pf");
 
+  // ── Clean duplicate attendance records & add unique constraint ─────────────
+  await run(
+    `DELETE FROM attendance a USING attendance b WHERE a.id > b.id AND a.employee_id = b.employee_id AND a.date = b.date`,
+    "attendance duplicates cleanup"
+  );
+  await run(
+    `CREATE UNIQUE INDEX IF NOT EXISTS attendance_employee_date_unique_idx ON attendance(employee_id, date)`,
+    "attendance.employee_id and date unique index"
+  );
+
   console.log("[migrate] Done.");
 }

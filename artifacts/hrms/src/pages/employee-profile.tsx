@@ -598,7 +598,7 @@ function ResetPasswordDialog({
 export default function EmployeeProfile() {
   const { id } = useParams<{ id: string }>();
   const employeeId = Number(id);
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const queryClient = useQueryClient();
 
   const isAdmin = ["SUPER_ADMIN", "ADMIN"].includes(user?.role ?? "");
@@ -657,6 +657,9 @@ export default function EmployeeProfile() {
     queryClient.refetchQueries({ queryKey: ["/api/employees"], exact: false });
     queryClient.invalidateQueries({ queryKey: [`/api/employees/${employeeId}`] });
     queryClient.refetchQueries({ queryKey: [`/api/employees/${employeeId}`] });
+    if (employeeId === user?.employeeId) {
+      refreshUser();
+    }
   };
 
   const handleLeaveBalanceSuccess = () => {

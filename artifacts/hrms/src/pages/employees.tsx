@@ -127,7 +127,7 @@ function EmployeeFormDialog({
   onSuccess?: () => void;
 }) {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const isAdmin = ["SUPER_ADMIN", "ADMIN", "HR"].includes(user?.role ?? "");
   const canEditTarget = ["SUPER_ADMIN", "ADMIN"].includes(user?.role ?? "") || user?.role === "EMPLOYEE";
 
@@ -222,6 +222,9 @@ function EmployeeFormDialog({
             toast({ title: "Employee updated successfully" });
             onOpenChange(false);
             onSuccess?.();
+            if (editId === user?.employeeId) {
+              refreshUser();
+            }
           },
           onError: (err: any) => setError(err?.message ?? "Failed to update employee"),
         }

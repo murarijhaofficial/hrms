@@ -213,7 +213,7 @@ function EditBasicDialog({
 // ─── My Profile Page ─────────────────────────────────────────────────────────
 
 export default function MyProfile() {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const queryClient = useQueryClient();
   const employeeId = user?.employeeId;
 
@@ -231,6 +231,7 @@ export default function MyProfile() {
   const handleEditSuccess = () => {
     queryClient.invalidateQueries({ queryKey: [`/api/employees/${employeeId}`] });
     queryClient.invalidateQueries({ queryKey: ["/api/employees"], exact: false });
+    refreshUser();
   };
 
   if (!employeeId) {

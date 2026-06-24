@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback } from "react";
+import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
 import { setAuthTokenGetter } from "@workspace/api-client-react";
 
 export interface AuthUser {
@@ -19,6 +19,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
+  refreshUser: () => Promise<void>;
 }
 
 const TOKEN_KEY = "hrms_token";
@@ -83,6 +84,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   });
 
+  const refreshUser = useCallback(async () => {
+    try {
+      const res = await authFetch("/api/auth/me");
+      if (res.ok) {
+        const updatedUser = await res.json();
+        localStorage.setItem(USER_KEY, JSON.stringify(updatedUser));
+        setUser(updatedUser);
+      }
+    } catch (err) {
+      console.error("Failed to refresh user profile:", err);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (token) {
+      refreshUser();
+    }
+  }, [token, refreshUser]);
+
   const login = useCallback(async (email: string, password: string) => {
     console.log("VITE_API_URL =", import.meta.env.VITE_API_URL);
     const API_URL = import.meta.env.VITE_API_URL;
@@ -120,7 +140,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ token, user, isAuthenticated: !!token && !!user, login, logout }}
+      value={{ token, user, isAuthenticated: !!token && !!user, login, logout, refreshUser }}
     >
       {children}
     </AuthContext.Provider>
