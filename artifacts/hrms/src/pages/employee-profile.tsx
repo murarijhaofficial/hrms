@@ -790,10 +790,12 @@ export default function EmployeeProfile() {
                   <CalendarDays className="h-4 w-4" />
                   <span>{employee.dateOfBirth ? format(new Date(employee.dateOfBirth), "MMM d") : "DOB not set"}</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <CalendarDays className="h-4 w-4" />
-                  <span>{employee.anniversaryDate ? format(new Date(employee.anniversaryDate), "MMM d") : "Anniversary not set"}</span>
-                </div>
+                {((employee as any).maritalStatus || "").toLowerCase() === "married" && (
+                  <div className="flex items-center gap-2">
+                    <CalendarDays className="h-4 w-4" />
+                    <span>{employee.anniversaryDate ? format(new Date(employee.anniversaryDate), "MMM d") : "Anniversary not set"}</span>
+                  </div>
+                )}
                 {employee.branch && (
                   <div className="flex items-center gap-2">
                     <MapPin className="h-4 w-4" />

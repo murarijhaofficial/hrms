@@ -52,23 +52,27 @@ router.get("/dashboard/hr-summary", protect, async (_req, res): Promise<void> =>
       last_name,
       role,
       date_of_birth,
-      anniversary_date
+      anniversary_date,
+      CASE
+        WHEN date_of_birth IS NOT NULL AND to_char(date_of_birth, 'MM-DD') = ${todayKey} THEN 'Birthday'
+        WHEN anniversary_date IS NOT NULL AND marital_status = 'married' AND to_char(anniversary_date, 'MM-DD') = ${todayKey} THEN 'Anniversary'
+        ELSE NULL
+      END AS event_type
     FROM employees
     WHERE status = 'active'
       AND (
         (date_of_birth IS NOT NULL AND to_char(date_of_birth, 'MM-DD') = ${todayKey})
-        OR (anniversary_date IS NOT NULL AND to_char(anniversary_date, 'MM-DD') = ${todayKey})
+        OR (anniversary_date IS NOT NULL AND marital_status = 'married' AND to_char(anniversary_date, 'MM-DD') = ${todayKey})
       )
     ORDER BY first_name, last_name
   `);
 
-  const todayEvents = (todayEventsQuery.rows as Array<any>).map((row) => {
-    const name = `${row.first_name} ${row.last_name}`;
-    if (row.date_of_birth && to_char(row.date_of_birth, 'MM-DD') === todayKey) {
-      return { type: "Birthday", employeeId: row.id, employeeName: name, role: row.role };
-    }
-    return { type: "Anniversary", employeeId: row.id, employeeName: name, role: row.role };
-  });
+  const todayEvents = (todayEventsQuery.rows as Array<any>).map((row) => ({
+    type: row.event_type,
+    employeeId: row.id,
+    employeeName: `${row.first_name} ${row.last_name}`,
+    role: row.role,
+  }));
 
   res.json({
     totalEmployees: allTotal?.count ?? 0,
