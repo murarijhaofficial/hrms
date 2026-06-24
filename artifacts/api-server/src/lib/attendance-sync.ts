@@ -19,6 +19,10 @@ function addDays(d: Date, days: number): Date {
   return copy;
 }
 
+function isSunday(d: Date): boolean {
+  return d.getDay() === 0;
+}
+
 export async function syncAbsentAttendance(employeeId?: number): Promise<void> {
   // 1. Get employees to sync
   let employees = [];
@@ -29,6 +33,7 @@ export async function syncAbsentAttendance(employeeId?: number): Promise<void> {
   }
 
   const today = new Date();
+  const todayStr = formatDate(today);
   const yesterday = addDays(today, -1);
   const yesterdayStr = formatDate(yesterday);
   const ninetyDaysAgo = addDays(today, -90);
@@ -77,6 +82,15 @@ export async function syncAbsentAttendance(employeeId?: number): Promise<void> {
             status: "On Leave",
             remarks: `Approved Leave: ${leave.leaveType}`,
           });
+        } else if (holidayDates.has(dateStr) || isSunday(currentDate)) {
+          batchInserts.push({
+            employeeId: emp.id,
+            date: dateStr,
+            status: "Present",
+            remarks: holidayDates.has(dateStr)
+              ? "Company holiday"
+              : "Sunday",
+          });
         } else {
           batchInserts.push({
             employeeId: emp.id,
@@ -87,6 +101,31 @@ export async function syncAbsentAttendance(employeeId?: number): Promise<void> {
         }
       }
       currentDate = addDays(currentDate, 1);
+    }
+
+    // Today should be marked present if it is a holiday or Sunday and no attendance exists yet
+    if (!existingDates.has(todayStr) && (holidayDates.has(todayStr) || isSunday(today))) {
+      const leave = approvedLeaves.find(
+        (l) => todayStr >= l.fromDate && todayStr <= l.toDate
+      );
+
+      if (leave) {
+        batchInserts.push({
+          employeeId: emp.id,
+          date: todayStr,
+          status: "On Leave",
+          remarks: `Approved Leave: ${leave.leaveType}`,
+        });
+      } else {
+        batchInserts.push({
+          employeeId: emp.id,
+          date: todayStr,
+          status: "Present",
+          remarks: holidayDates.has(todayStr)
+            ? "Company holiday"
+            : "Sunday",
+        });
+      }
     }
 
     if (batchInserts.length > 0) {

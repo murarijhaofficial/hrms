@@ -426,6 +426,15 @@ export default function AttendancePage() {
     }
   };
 
+  const getStatusLabel = (status: string, remarks?: string | null) => {
+    const normalizedRemarks = remarks?.toLowerCase();
+    if (status.toLowerCase() === "present") {
+      if (normalizedRemarks === "company holiday") return "Present (Holiday)";
+      if (normalizedRemarks === "sunday") return "Present (Sunday)";
+    }
+    return status;
+  };
+
   const showFieldEodDetails = !isEmployee;
 
   return (
@@ -638,7 +647,7 @@ export default function AttendancePage() {
                       <TableCell className="font-medium">{record.employeeName || `EMP #${record.employeeId}`}</TableCell>
                       <TableCell>{format(new Date(record.date), "dd MMM yyyy")}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className={getStatusColor(record.status)}>{record.status}</Badge>
+                        <Badge variant="outline" className={getStatusColor(record.status)}>{getStatusLabel(record.status, record.remarks)}</Badge>
                       </TableCell>
                       <TableCell className="font-mono text-sm">{record.checkInTime ? format(new Date(record.checkInTime), "HH:mm") : "—"}</TableCell>
                       <TableCell className="font-mono text-sm">{record.checkOutTime ? format(new Date(record.checkOutTime), "HH:mm") : "—"}</TableCell>
