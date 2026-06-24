@@ -155,6 +155,7 @@ export default function AttendancePage() {
   const manualRefresh = () => {
     queryClient.invalidateQueries({ queryKey: getListAttendanceQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetTodayAttendanceQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAttendanceSummaryQueryKey() });
   };
 
   const { data: todayStats } = useGetTodayAttendance();
@@ -269,6 +270,17 @@ export default function AttendancePage() {
 
   const attendanceWithAbsent = [...absentTodayRows, ...filteredAttendance];
   const pagedAttendance = usePagination(attendanceWithAbsent, attPage, attPageSize);
+
+  useEffect(() => {
+    setAttPage(1);
+  }, [month, employeeFilter]);
+
+  useEffect(() => {
+    const totalPages = Math.max(1, Math.ceil(attendanceWithAbsent.length / attPageSize));
+    if (attPage > totalPages) {
+      setAttPage(totalPages);
+    }
+  }, [attendanceWithAbsent.length, attPageSize, attPage]);
 
   // Approve attendance mutation (ADMIN / MANAGER only)
   const approveMutation = useApproveAttendance({
@@ -709,7 +721,7 @@ export default function AttendancePage() {
               </TableBody>
             </Table>
             <PaginationBar
-              page={attPage} pageSize={attPageSize} total={filteredAttendance.length}
+              page={attPage} pageSize={attPageSize} total={attendanceWithAbsent.length}
               onPageChange={setAttPage}
               onPageSizeChange={(s) => { setAttPageSize(s); setAttPage(1); }}
             />
