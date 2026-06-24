@@ -49,12 +49,12 @@ export async function syncAbsentAttendance(employeeId?: number): Promise<void> {
     // Start date is the later of joiningDate or 90 days ago
     const startDate = joiningDate > ninetyDaysAgo ? joiningDate : ninetyDaysAgo;
 
-    // Fetch existing attendance dates for this employee
+    // Fetch existing attendance records for this employee
     const existingRecords = await db
-      .select({ date: attendanceTable.date })
+      .select({ date: attendanceTable.date, status: attendanceTable.status })
       .from(attendanceTable)
       .where(eq(attendanceTable.employeeId, emp.id));
-    const existingDates = new Set(existingRecords.map((r) => r.date));
+    const existingByDate = new Map(existingRecords.map((r) => [r.date, r.status]));
 
     // Fetch approved leaves for this employee
     const approvedLeaves = await db
@@ -64,13 +64,21 @@ export async function syncAbsentAttendance(employeeId?: number): Promise<void> {
 
     let currentDate = startDate;
     const batchInserts = [];
+    const batchUpdates: { date: string; remarks: string }[] = [];
 
     while (formatDate(currentDate) <= yesterdayStr) {
       const dateStr = formatDate(currentDate);
+      const existingStatus = existingByDate.get(dateStr);
+      const isHolidayOrSunday = holidayDates.has(dateStr) || isSunday(currentDate);
 
-      // If no attendance record exists for this date
-      if (!existingDates.has(dateStr)) {
-        // Check if there is an approved leave overlapping this date
+      if (existingStatus) {
+        if (existingStatus === "Absent" && isHolidayOrSunday) {
+          batchUpdates.push({
+            date: dateStr,
+            remarks: holidayDates.has(dateStr) ? "Company holiday" : "Sunday",
+          });
+        }
+      } else {
         const leave = approvedLeaves.find(
           (l) => dateStr >= l.fromDate && dateStr <= l.toDate
         );
@@ -82,14 +90,12 @@ export async function syncAbsentAttendance(employeeId?: number): Promise<void> {
             status: "On Leave",
             remarks: `Approved Leave: ${leave.leaveType}`,
           });
-        } else if (holidayDates.has(dateStr) || isSunday(currentDate)) {
+        } else if (isHolidayOrSunday) {
           batchInserts.push({
             employeeId: emp.id,
             date: dateStr,
             status: "Present",
-            remarks: holidayDates.has(dateStr)
-              ? "Company holiday"
-              : "Sunday",
+            remarks: holidayDates.has(dateStr) ? "Company holiday" : "Sunday",
           });
         } else {
           batchInserts.push({
@@ -100,11 +106,12 @@ export async function syncAbsentAttendance(employeeId?: number): Promise<void> {
           });
         }
       }
+
       currentDate = addDays(currentDate, 1);
     }
 
     // Today should be marked present if it is a holiday or Sunday and no attendance exists yet
-    if (!existingDates.has(todayStr) && (holidayDates.has(todayStr) || isSunday(today))) {
+    if (!existingByDate.has(todayStr) && (holidayDates.has(todayStr) || isSunday(today))) {
       const leave = approvedLeaves.find(
         (l) => todayStr >= l.fromDate && todayStr <= l.toDate
       );
@@ -130,6 +137,13 @@ export async function syncAbsentAttendance(employeeId?: number): Promise<void> {
 
     if (batchInserts.length > 0) {
       await db.insert(attendanceTable).values(batchInserts).onConflictDoNothing();
+    }
+
+    for (const update of batchUpdates) {
+      await db
+        .update(attendanceTable)
+        .set({ status: "Present", remarks: update.remarks })
+        .where(and(eq(attendanceTable.employeeId, emp.id), eq(attendanceTable.date, update.date)));
     }
   }
 }
