@@ -436,14 +436,14 @@ export default function PayrollPage() {
             const emp = employees?.find((e: any) => e.id === selectedPayslip.employeeId);
             const empName = emp ? `${emp.firstName} ${emp.lastName}` : `EMP #${selectedPayslip.employeeId}`;
             const BRANCH_ADDRESSES: Record<string, string> = {
-              Noida: "Plot No. 12, Sector 62, Noida, Uttar Pradesh - 201301",
-              Mumbai: "Maker Chambers IV, Nariman Point, Mumbai, Maharashtra - 400021",
-              Bangalore: "Prestige Falcon Towers, Brunton Road, Bangalore, Karnataka - 560025",
-              Delhi: "Connaught Place, New Delhi - 110001",
+              Noida: "TWO HORIZON CENTER, LEVEL 6, WING B, GOLF COURSE RD, DLF PHASE 5, SECTOR 43, GURUGRAM 122002., HARYANA.",
+              Mumbai: "TWO HORIZON CENTER, LEVEL 6, WING B, GOLF COURSE RD, DLF PHASE 5, SECTOR 43, GURUGRAM 122002., HARYANA.",
+              Bangalore: "TWO HORIZON CENTER, LEVEL 6, WING B, GOLF COURSE RD, DLF PHASE 5, SECTOR 43, GURUGRAM 122002., HARYANA.",
+              Delhi: "TWO HORIZON CENTER, LEVEL 6, WING B, GOLF COURSE RD, DLF PHASE 5, SECTOR 43, GURUGRAM 122002., HARYANA.",
             };
             const branchAddress = emp?.branch && BRANCH_ADDRESSES[emp.branch]
               ? BRANCH_ADDRESSES[emp.branch]
-              : "Plot No. 12, Sector 62, Noida, Uttar Pradesh - 201301";
+              : "TWO HORIZON CENTER, LEVEL 6, WING B, GOLF COURSE RD, DLF PHASE 5, SECTOR 43, GURUGRAM 122002., HARYANA.";
             return (
               <>
                 {/* Printable Wrapper */}
@@ -486,6 +486,12 @@ export default function PayrollPage() {
                         <span className="text-muted-foreground">Designation:</span>
                         <span className="font-medium text-foreground">
                           {emp?.designationName || emp?.role || "Desk Employee"}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Date of Joining:</span>
+                        <span className="font-medium text-foreground">
+                          {emp?.joiningDate ? format(new Date(emp.joiningDate), "dd MMM yyyy") : "—"}
                         </span>
                       </div>
                       <div className="flex justify-between">
@@ -637,6 +643,10 @@ export default function PayrollPage() {
                     </div>
                   </div>
 
+                  <div className="text-[10px] text-muted-foreground mt-4 px-3">
+                    This is a computer generated pay slip, No signature is required.
+                  </div>
+
                   {/* Totals Grid */}
                   <div className="grid grid-cols-2 gap-4 text-[11px] mt-3 border-b pb-3 font-semibold">
                     <div className="flex justify-between px-3">
@@ -721,70 +731,93 @@ function numberToWords(num: number): string {
 }
 
 const handleDownloadPDF = async (p: any, employee: any) => {
-  if (!(window as any).html2pdf) {
-    const script = document.createElement("script");
-    script.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
-    script.async = true;
-    document.body.appendChild(script);
-    await new Promise((resolve) => {
-      script.onload = resolve;
-    });
+  try {
+    // Load html2pdf library if not already loaded
+    if (!(window as any).html2pdf) {
+      await new Promise<void>((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
+        script.async = true;
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error("Failed to load html2pdf library"));
+        document.body.appendChild(script);
+      });
+    }
+
+    const element = document.getElementById(`payslip-content-${p.id}`);
+    if (!element) {
+      console.error("Payslip element not found");
+      alert("Payslip data not ready. Please try again.");
+      return;
+    }
+
+    const opt = {
+      margin: 12,
+      filename: `Payslip_${employee?.firstName || "Employee"}_${p.month}.pdf`,
+      image: { type: "jpeg", quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true, logging: false },
+      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+    };
+
+    (window as any).html2pdf().from(element).set(opt).save();
+  } catch (error) {
+    console.error("PDF download failed:", error);
+    alert("Failed to download PDF. Please try again.");
   }
-
-  const element = document.getElementById(`payslip-content-${p.id}`);
-  if (!element) return;
-
-  const opt = {
-    margin: 12,
-    filename: `Payslip_${employee?.firstName || "Employee"}_${p.month}.pdf`,
-    image: { type: "jpeg", quality: 0.98 },
-    html2canvas: { scale: 2, useCORS: true, logging: false },
-    jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
-  };
-
-  (window as any).html2pdf().from(element).set(opt).save();
 };
 
 const handlePrint = (p: any) => {
-  const element = document.getElementById(`payslip-content-${p.id}`);
-  if (!element) return;
-  
-  const printWindow = window.open("", "_blank");
-  if (!printWindow) return;
-  
-  let stylesHtml = "";
-  document.querySelectorAll("style, link[rel='stylesheet']").forEach((node) => {
-    stylesHtml += node.outerHTML;
-  });
+  try {
+    const element = document.getElementById(`payslip-content-${p.id}`);
+    if (!element) {
+      console.error("Payslip element not found");
+      alert("Payslip data not ready for printing.");
+      return;
+    }
+    
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      alert("Please allow pop-ups to print the payslip.");
+      return;
+    }
+    
+    let stylesHtml = "";
+    document.querySelectorAll("style, link[rel='stylesheet']").forEach((node) => {
+      stylesHtml += node.outerHTML;
+    });
 
-  printWindow.document.write(`
-    <html>
-      <head>
-        <title>Payslip - ${p.month}</title>
-        ${stylesHtml}
-        <style>
-          body {
-            background-color: white !important;
-            color: black !important;
-            padding: 30px;
-          }
-          @media print {
-            .no-print { display: none !important; }
-          }
-        </style>
-      </head>
-      <body>
-        <div class="w-full max-w-3xl mx-auto">
-          ${element.innerHTML}
-        </div>
-        <script>
-          setTimeout(() => {
-            window.print();
-            window.close();
-          }, 500);
-        </script>
-      </body>
-    </html>
-  `);
-  printWindow.document.close();
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>Payslip - ${p.month}</title>
+          ${stylesHtml}
+          <style>
+            body {
+              background-color: white !important;
+              color: black !important;
+              padding: 30px;
+            }
+            @media print {
+              .no-print { display: none !important; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="w-full max-w-3xl mx-auto">
+            ${element.innerHTML}
+          </div>
+          <script>
+            setTimeout(() => {
+              window.print();
+              window.close();
+            }, 500);
+          </script>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+  } catch (error) {
+    console.error("Print failed:", error);
+    alert("Failed to print payslip. Please try again.");
+  }
 };
