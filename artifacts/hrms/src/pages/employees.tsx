@@ -147,6 +147,7 @@ function EmployeeFormDialog({
   const [form, setForm] = useState<FormState>({ ...EMPTY_FORM, ...initialValues });
   const [children, setChildren] = useState<Array<{ name: string; dob: string }>>([]);
   const [error, setError] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   // Reset form when dialog opens with new initialValues
   React.useEffect(() => {
@@ -168,6 +169,14 @@ function EmployeeFormDialog({
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    const maxBytes = 500 * 1024; // 500KB passport-size target
+    if (file.size > maxBytes) {
+      setPhotoError("Photo is too large. Please upload a passport-size photo under 500KB.");
+      return;
+    }
+
+    setPhotoError(null);
     const reader = new FileReader();
     reader.onload = (ev) => {
       set("profilePhoto", ev.target?.result as string);
@@ -287,12 +296,18 @@ function EmployeeFormDialog({
                   {form.firstName?.[0]}{form.lastName?.[0]}
                 </AvatarFallback>
               </Avatar>
-              <label className="cursor-pointer">
+              <label className="cursor-pointer text-center">
                 <span className="text-xs text-primary underline underline-offset-2">
                   Upload photo
                 </span>
                 <input type="file" accept="image/*" className="hidden" onChange={handlePhotoChange} />
               </label>
+              <p className="text-xs text-muted-foreground">
+                Please upload a passport-size profile photo (small file, clear face view).
+              </p>
+              {photoError ? (
+                <p className="text-xs text-destructive">{photoError}</p>
+              ) : null}
             </div>
 
             <div className="grid grid-cols-2 gap-4">

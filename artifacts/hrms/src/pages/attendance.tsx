@@ -253,6 +253,12 @@ export default function AttendancePage() {
       ? todayAttendanceIds.has(user.employeeId)
       : false;
 
+  const dayStartCandidates = (employeesList || []).filter(
+    (employee: any) => !todayAttendanceIds.has(employee.id)
+  );
+
+  const canOpenDayStart = isEmployee ? !hasStartedToday : dayStartCandidates.length > 0;
+
   const absentTodayRows = isCurrentMonth
     ? visibleEmployees
         .filter((employee: any) => !todayAttendanceIds.has(employee.id))
@@ -450,7 +456,7 @@ export default function AttendancePage() {
           <Button
             onClick={() => setIsSmartModal(true)}
             data-testid="button-day-start"
-            disabled={hasStartedToday || dayStartMutation.isPending}
+            disabled={!canOpenDayStart || dayStartMutation.isPending}
           >
             <Clock className="h-4 w-4 mr-2" /> Day Start
           </Button>
@@ -461,6 +467,11 @@ export default function AttendancePage() {
         {hasStartedToday && (
           <p className="text-xs text-muted-foreground mt-1">
             You have already started your day today. Use Day End to complete the shift.
+          </p>
+        )}
+        {!isEmployee && !canOpenDayStart && (
+          <p className="text-xs text-muted-foreground mt-1">
+            All available employees have already started their day today.
           </p>
         )}
       </div>
