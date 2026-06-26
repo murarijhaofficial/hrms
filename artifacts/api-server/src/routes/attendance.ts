@@ -175,6 +175,16 @@ router.post("/attendance/day-start", protect, async (req, res): Promise<void> =>
     status = "Late";
   }
 
+  if (!parsed.data.selfieUrl || parsed.data.selfieUrl.trim() === "") {
+    res.status(400).json({ error: "Selfie is required to start the day." });
+    return;
+  }
+
+  if (parsed.data.lat == null || parsed.data.lng == null) {
+    res.status(400).json({ error: "GPS location is required to start the day." });
+    return;
+  }
+
   // Geo-fence validation
   let geoFenceStatus = "not_checked";
   let geoFenceBlocked = false;
@@ -224,7 +234,6 @@ router.post("/attendance/day-start", protect, async (req, res): Promise<void> =>
 
   const approvalStatus = requiresApproval ? "Pending" : null;
 
-  // Upsert attendance record
   const existing = await db
     .select()
     .from(attendanceTable)
@@ -235,39 +244,27 @@ router.post("/attendance/day-start", protect, async (req, res): Promise<void> =>
       )
     );
 
-  let record;
   if (existing.length > 0) {
-    const [r] = await db
-      .update(attendanceTable)
-      .set({
-        checkInTime: now,
-        checkInLat: parsed.data.lat ?? undefined,
-        checkInLng: parsed.data.lng ?? undefined,
-        checkInSelfie: parsed.data.selfieUrl,
-        status,
-        approvalStatus: approvalStatus ?? undefined,
-        remarks: parsed.data.remarks ?? undefined,
-      })
-      .where(eq(attendanceTable.id, existing[0].id))
-      .returning();
-    record = r;
-  } else {
-    const [r] = await db
-      .insert(attendanceTable)
-      .values({
-        employeeId: parsed.data.employeeId,
-        date: today,
-        status,
-        checkInTime: now,
-        checkInLat: parsed.data.lat ?? undefined,
-        checkInLng: parsed.data.lng ?? undefined,
-        checkInSelfie: parsed.data.selfieUrl,
-        approvalStatus: approvalStatus ?? undefined,
-        remarks: parsed.data.remarks ?? undefined,
-      })
-      .returning();
-    record = r;
+    res.status(409).json({
+      error: "Day already started for this employee today. Use Day End to complete the shift.",
+    });
+    return;
   }
+
+  const [record] = await db
+    .insert(attendanceTable)
+    .values({
+      employeeId: parsed.data.employeeId,
+      date: today,
+      status,
+      checkInTime: now,
+      checkInLat: parsed.data.lat ?? undefined,
+      checkInLng: parsed.data.lng ?? undefined,
+      checkInSelfie: parsed.data.selfieUrl,
+      approvalStatus: approvalStatus ?? undefined,
+      remarks: parsed.data.remarks ?? undefined,
+    })
+    .returning();
 
   res.status(201).json({ ...fmtAttendance(record), geoFenceStatus });
 });

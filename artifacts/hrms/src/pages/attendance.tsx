@@ -248,6 +248,11 @@ export default function AttendancePage() {
       .map((record: any) => record.employeeId)
   );
 
+  const hasStartedToday =
+    isEmployee && user?.employeeId
+      ? todayAttendanceIds.has(user.employeeId)
+      : false;
+
   const absentTodayRows = isCurrentMonth
     ? visibleEmployees
         .filter((employee: any) => !todayAttendanceIds.has(employee.id))
@@ -441,14 +446,23 @@ export default function AttendancePage() {
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <h2 className="text-3xl font-bold tracking-tight">Attendance</h2>
-        <div className="flex items-center gap-2">
-          <Button onClick={() => setIsSmartModal(true)} data-testid="button-day-start">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+          <Button
+            onClick={() => setIsSmartModal(true)}
+            data-testid="button-day-start"
+            disabled={hasStartedToday || dayStartMutation.isPending}
+          >
             <Clock className="h-4 w-4 mr-2" /> Day Start
           </Button>
           <Button variant="secondary" onClick={() => setIsEndDialog(true)} data-testid="button-day-end">
             Day End
           </Button>
         </div>
+        {hasStartedToday && (
+          <p className="text-xs text-muted-foreground mt-1">
+            You have already started your day today. Use Day End to complete the shift.
+          </p>
+        )}
       </div>
 
       <Tabs defaultValue="records">

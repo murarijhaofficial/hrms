@@ -196,12 +196,12 @@ export function SmartAttendanceModal({
   }, [officeLocations]);
 
   const handleSubmit = () => {
-    if (!selectedEmployee) return;
+    if (!selectedEmployee || !selfieCapture || !gpsCoords) return;
     onSubmit({
       employeeId: Number(selectedEmployee),
-      selfieUrl: selfieCapture || "demo_selfie",
-      lat: gpsCoords?.lat,
-      lng: gpsCoords?.lng,
+      selfieUrl: selfieCapture,
+      lat: gpsCoords.lat,
+      lng: gpsCoords.lng,
     });
   };
 
@@ -263,9 +263,7 @@ export function SmartAttendanceModal({
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Requirements</span>
-                    <span className="text-xs text-right">
-                      {isFieldExecutive ? "Selfie + GPS (mandatory)" : "Selfie (GPS optional)"}
-                    </span>
+                    <span className="text-xs text-right">Selfie + GPS (mandatory)</span>
                   </div>
                 </CardContent>
               </Card>
@@ -321,14 +319,6 @@ export function SmartAttendanceModal({
                 ) : null}
                 <Button onClick={startCamera} className="w-full" variant="outline">
                   <Camera className="h-4 w-4 mr-2" /> Open Camera
-                </Button>
-                <Button
-                  onClick={() => setSelfieCapture("demo_selfie_" + Date.now())}
-                  variant="ghost"
-                  size="sm"
-                  className="w-full text-muted-foreground"
-                >
-                  Use demo / mock selfie
                 </Button>
               </div>
             )}
@@ -391,9 +381,7 @@ export function SmartAttendanceModal({
             <div className="text-center">
               <h3 className="font-medium">Location Verification</h3>
               <p className="text-xs text-muted-foreground mt-1">
-                {isFieldExecutive
-                  ? "Live GPS is mandatory for Field Executives"
-                  : "Optional for Desk Employees"}
+                Live GPS is mandatory for all employees.
               </p>
             </div>
 
@@ -402,16 +390,6 @@ export function SmartAttendanceModal({
                 <Button onClick={captureGPS} className="w-full" variant="outline">
                   <MapPin className="h-4 w-4 mr-2" /> Capture GPS Location
                 </Button>
-                {!isFieldExecutive && (
-                  <Button
-                    onClick={() => setStep(4)}
-                    variant="ghost"
-                    size="sm"
-                    className="w-full text-muted-foreground"
-                  >
-                    Skip (GPS optional for Desk employees)
-                  </Button>
-                )}
               </div>
             )}
 
@@ -506,7 +484,7 @@ export function SmartAttendanceModal({
               </Button>
               <Button
                 onClick={() => setStep(4)}
-                disabled={isFieldExecutive && gpsStatus !== "success"}
+                disabled={gpsStatus !== "success"}
                 className="flex-1"
               >
                 Continue →

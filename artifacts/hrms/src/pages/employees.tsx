@@ -83,6 +83,7 @@ const EMPTY_FORM = {
   lastName: "",
   email: "",
   phone: "",
+  employeeId: "",
   role: "Desk Employee",
   joiningDate: new Date().toISOString().split("T")[0] ?? "",
   departmentId: "",
@@ -206,6 +207,7 @@ function EmployeeFormDialog({
       aadharNumber: form.aadharNumber || null,
       emergencyContact: form.emergencyContact || null,
       profilePhoto: form.profilePhoto || null,
+      employeeId: form.employeeId?.trim() || undefined,
       branch: form.branch || null,
       pfNumber: form.pfNumber || null,
       esiNumber: form.esiNumber || null,
@@ -315,6 +317,18 @@ function EmployeeFormDialog({
               />
               {editId && <p className="text-xs text-muted-foreground">Email cannot be changed after creation.</p>}
             </div>
+
+            {editId && isAdmin && (
+              <div className="space-y-2">
+                <Label>Employee ID</Label>
+                <Input
+                  value={form.employeeId}
+                  onChange={(e) => set("employeeId", e.target.value)}
+                  placeholder="ENG-001"
+                />
+                <p className="text-xs text-muted-foreground">Update the generated Employee ID manually if needed.</p>
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -645,6 +659,7 @@ export default function Employees() {
         lastName: editEmployee.lastName,
         email: editEmployee.email,
         phone: editEmployee.phone ?? "",
+        employeeId: editEmployee.employeeId,
         role: editEmployee.role,
         joiningDate: editEmployee.joiningDate,
         departmentId: editEmployee.departmentId?.toString() ?? "",
