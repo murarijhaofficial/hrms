@@ -914,12 +914,12 @@ export default function EmployeeProfile() {
         <TabsContent value="salary" className="mt-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Incentives & Targets</CardTitle>
+              <CardTitle className="text-lg">Incentives & Target Assign</CardTitle>
               <CardDescription>Payroll metadata tied to performance and take-home pay.</CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <InfoField icon={<Award className="h-4 w-4" />} label="Incentives" value={employee.incentives !== undefined && employee.incentives !== null ? `₹${Number(employee.incentives).toLocaleString()}` : "Not provided"} />
-              <InfoField icon={<Award className="h-4 w-4" />} label="Target Achieved" value={employee.targetAchieved !== undefined && employee.targetAchieved !== null ? `₹${Number(employee.targetAchieved).toLocaleString()}` : "Not provided"} />
+              <InfoField icon={<Award className="h-4 w-4" />} label="Target Assign" value={employee.targetAchieved !== undefined && employee.targetAchieved !== null ? `₹${Number(employee.targetAchieved).toLocaleString()}` : "Not provided"} />
               <InfoField icon={<Award className="h-4 w-4" />} label="Net Take Home Salary" value={employee.netTakeHomeSalary !== undefined && employee.netTakeHomeSalary !== null ? `₹${Number(employee.netTakeHomeSalary).toLocaleString()}` : "Not provided"} />
             </CardContent>
           </Card>

@@ -574,7 +574,7 @@ function EmployeeFormDialog({
             </div>
           </TabsContent>
 
-          {/* ── Incentives & Target ── */}
+          {/* ── Incentives & Target Assign ── */}
           <TabsContent value="leave" className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -587,7 +587,7 @@ function EmployeeFormDialog({
                 />
               </div>
               <div className="space-y-2">
-                <Label>Target Achieved</Label>
+                <Label>Target Assign</Label>
                 <Input
                   value={form.targetAchieved ?? ""}
                   onChange={(e) => set("targetAchieved", e.target.value)}
