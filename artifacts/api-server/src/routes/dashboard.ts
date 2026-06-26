@@ -143,8 +143,13 @@ router.get("/dashboard/pending-approvals", protect, async (_req, res): Promise<v
   });
 });
 
-router.get("/dashboard/recent-activity", protect, async (_req, res): Promise<void> => {
-  // Combine recent leaves, expenses, visits into activity feed
+router.get("/dashboard/recent-activity", protect, async (req, res): Promise<void> => {
+  // Manager/team leader should only see activity from their direct reports.
+  const isManager = req.user?.role === "MANAGER" || req.user?.role === "TEAM_LEADER";
+  const teamFilter = isManager && req.user?.employeeId
+    ? eq(employeesTable.managerId, req.user.employeeId)
+    : undefined;
+
   const recentLeaves = await db.select({
     id: leavesTable.id,
     employeeId: leavesTable.employeeId,
@@ -154,6 +159,7 @@ router.get("/dashboard/recent-activity", protect, async (_req, res): Promise<voi
     createdAt: leavesTable.createdAt,
   }).from(leavesTable)
     .leftJoin(employeesTable, eq(leavesTable.employeeId, employeesTable.id))
+    .where(teamFilter)
     .orderBy(leavesTable.createdAt)
     .limit(5);
 
@@ -168,6 +174,7 @@ router.get("/dashboard/recent-activity", protect, async (_req, res): Promise<voi
     createdAt: expensesTable.createdAt,
   }).from(expensesTable)
     .leftJoin(employeesTable, eq(expensesTable.employeeId, employeesTable.id))
+    .where(teamFilter)
     .orderBy(expensesTable.createdAt)
     .limit(5);
 
