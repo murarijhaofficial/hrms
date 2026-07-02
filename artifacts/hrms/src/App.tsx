@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -25,8 +26,21 @@ import { ShieldOff } from "lucide-react";
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 30_000,
+      staleTime: 0,
+      gcTime: 0,
       retry: 1,
+      refetchOnMount: "always",
+      refetchOnWindowFocus: "always",
+      refetchOnReconnect: "always",
+    },
+  },
+});
+
+queryClient.setDefaultOptions({
+  mutations: {
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ predicate: () => true });
+      await queryClient.refetchQueries({ predicate: () => true });
     },
   },
 });
@@ -153,6 +167,29 @@ function ProtectedRouter() {
 }
 
 function App() {
+  useEffect(() => {
+    const refreshData = () => {
+      void queryClient.invalidateQueries({ predicate: () => true });
+      void queryClient.refetchQueries({ predicate: () => true });
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        refreshData();
+      }
+    };
+
+    window.addEventListener("focus", refreshData);
+    window.addEventListener("online", refreshData);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      window.removeEventListener("focus", refreshData);
+      window.removeEventListener("online", refreshData);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>

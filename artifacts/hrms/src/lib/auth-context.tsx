@@ -48,6 +48,9 @@ export function setApiBaseUrl(url: string | null): void {
 // Automatically prepends the API base URL in production.
 export function authFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
+  headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+  headers.set("Pragma", "no-cache");
+  headers.set("Expires", "0");
   if (_currentToken && !headers.has("authorization")) {
     headers.set("Authorization", `Bearer ${_currentToken}`);
   }
@@ -55,7 +58,7 @@ export function authFetch(input: RequestInfo | URL, init: RequestInit = {}): Pro
   if (_apiBaseUrl && typeof input === "string" && input.startsWith("/")) {
     input = `${_apiBaseUrl}${input}`;
   }
-  return fetch(input, { ...init, headers }).then((res) => {
+  return fetch(input, { ...init, headers, cache: "no-store" }).then((res) => {
     if (res.status === 401) {
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem(USER_KEY);
