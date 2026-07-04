@@ -802,12 +802,36 @@ export default function EmployeeProfile() {
 
 
 
-                {((employee as any).maritalStatus || "").toLowerCase() === "married" && (
+                {/* DOB (Date of Birth) */}
+                {employee.dateOfBirth ? (
                   <div className="flex items-center gap-2">
                     <CalendarDays className="h-4 w-4" />
-                    <span>{employee.anniversaryDate ? format(new Date(employee.anniversaryDate), "MMM d") : "Anniversary not set"}</span>
+                    <span>{format(new Date(employee.dateOfBirth), "MMM d, yyyy")}</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <CalendarDays className="h-4 w-4" />
+                    <span>DOB not set</span>
                   </div>
                 )}
+
+                {/* Anniversary */}
+                {(() => {
+                  const marital = String((employee as any).maritalStatus ?? "").toLowerCase();
+                  const isMarried = marital === "married" || marital === "yes" || marital === "true";
+                  if (!isMarried) return null;
+
+                  return (
+                    <div className="flex items-center gap-2">
+                      <CalendarDays className="h-4 w-4" />
+                      <span>
+                        {employee.anniversaryDate
+                          ? format(new Date(employee.anniversaryDate), "MMM d, yyyy")
+                          : "Anniversary not set"}
+                      </span>
+                    </div>
+                  );
+                })()}
 
                 {employee.branch && (
                   <div className="flex items-center gap-2">
