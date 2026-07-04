@@ -80,6 +80,8 @@ router.post("/auth/register", protect, authorize("SUPER_ADMIN", "ADMIN"), async 
 // ── POST /api/auth/login ──────────────────────────────────────────────────────
 // Matches hrms-backend: POST /api/auth/login
 router.post("/auth/login", async (req, res): Promise<void> => {
+  // Debug production issues (405 usually indicates wrong URL/method hitting a different handler)
+  console.log("[auth] login hit", { method: req.method, originalUrl: req.originalUrl });
   try {
     const { email, password } = req.body;
 

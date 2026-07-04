@@ -108,7 +108,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     // Use the Vite dev proxy path so local dev doesn't depend on VITE_API_URL being set.
-    const res = await fetch("/api/auth/login", {
+    const url = _apiBaseUrl ? `${_apiBaseUrl}/api/auth/login` : "/api/auth/login";
+    const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
