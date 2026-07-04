@@ -652,9 +652,17 @@ export default function Employees() {
   const { data: departments } = useListDepartments();
 
   // Managers only see employees whose managerId matches their own employee record
-  const employees = isManager && user?.employeeId
-    ? allEmployees?.filter((emp) => emp.managerId === user.employeeId)
-    : allEmployees;
+  // De-duplicate defensively (API/joins or cache can sometimes return duplicates)
+  const employees = Array.from(
+    new Map(
+      (isManager && user?.employeeId
+        ? allEmployees?.filter((emp) => emp.managerId === user.employeeId)
+        : allEmployees
+      )
+        ?.map((emp) => [emp.id, emp]) ?? []
+    ).values()
+  );
+
 
   const handleRefresh = () => {
     // Invalidate ALL employee queries regardless of params

@@ -773,11 +773,24 @@ export default function EmployeeProfile() {
                 </Badge>
                 <Badge className="bg-primary text-primary-foreground hover:bg-primary/90">{employee.role}</Badge>
               </div>
+
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground mt-2">
+
                 <div className="flex items-center gap-2">
+
                   <Hash className="h-4 w-4" />
                   <span className="font-medium text-foreground">{employee.employeeId}</span>
                 </div>
+
+                <div className="flex items-center gap-2">
+                  <CalendarDays className="h-4 w-4" />
+                  <span>
+                    {employee.joiningDate
+                      ? format(new Date(employee.joiningDate), "MMM d, yyyy")
+                      : "Not specified"}
+                  </span>
+                </div>
+
                 <div className="flex items-center gap-2">
                   <Building2 className="h-4 w-4" />
                   <span>{employee.departmentName || "No Department"}</span>
@@ -786,16 +799,16 @@ export default function EmployeeProfile() {
                   <Briefcase className="h-4 w-4" />
                   <span>{employee.designationName || "No Designation"}</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <CalendarDays className="h-4 w-4" />
-                  <span>{employee.dateOfBirth ? format(new Date(employee.dateOfBirth), "MMM d") : "DOB not set"}</span>
-                </div>
+
+
+
                 {((employee as any).maritalStatus || "").toLowerCase() === "married" && (
                   <div className="flex items-center gap-2">
                     <CalendarDays className="h-4 w-4" />
                     <span>{employee.anniversaryDate ? format(new Date(employee.anniversaryDate), "MMM d") : "Anniversary not set"}</span>
                   </div>
                 )}
+
                 {employee.branch && (
                   <div className="flex items-center gap-2">
                     <MapPin className="h-4 w-4" />
@@ -831,11 +844,7 @@ export default function EmployeeProfile() {
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
               <InfoField icon={<Mail className="h-4 w-4" />} label="Email Address" value={employee.email} />
               <InfoField icon={<Phone className="h-4 w-4" />} label="Phone Number" value={employee.phone || "Not provided"} />
-              <InfoField
-                icon={<Calendar className="h-4 w-4" />}
-                label="Joining Date"
-                value={employee.joiningDate ? format(new Date(employee.joiningDate), "MMMM d, yyyy") : "Not specified"}
-              />
+
               <InfoField icon={<MapPin className="h-4 w-4" />} label="Address" value={employee.address || "Not provided"} />
               {canSeeSensitive && (
                 <>
