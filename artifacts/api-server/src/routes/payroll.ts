@@ -129,7 +129,7 @@ router.post("/payroll/generate", protect, authorize("SUPER_ADMIN", "ADMIN", "HR"
 
     const bonus = 0;
     const incentives = emp.incentives || 0;
-    const grossSalary = basic + hra + specialAllowance + conveyance + telephoneReimbursement + medicalAllowance + educationAllowance + gradeAllowance + specialAssistance + incentives;
+    const grossSalary = basic + hra + specialAllowance + conveyance + telephoneReimbursement + medicalAllowance + educationAllowance + gradeAllowance + specialAssistance ;
 
     const pfDeduction = structure.employeePf > 0 ? structure.employeePf * ratio : Math.min(basic * 0.12, 1800);
     const employerPf = structure.employerPf > 0 ? structure.employerPf * ratio : Math.min(basic * 0.12, 1800);

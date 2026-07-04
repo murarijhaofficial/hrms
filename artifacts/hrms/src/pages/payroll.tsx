@@ -589,10 +589,10 @@ export default function PayrollPage() {
                           <span>Special Assistance Allowance</span>
                           <span className="font-medium">₹{Number(selectedPayslip.specialAssistance || 0).toLocaleString()}</span>
                         </div>
-                        <div className="flex justify-between px-3 py-1.5">
+                        {/* <div className="flex justify-between px-3 py-1.5">
                           <span>Incentives</span>
                           <span className="font-medium">₹{Number(selectedPayslip.incentives || 0).toLocaleString()}</span>
-                        </div>
+                        </div> */}
                       </div>
                     </div>
                     {/* Deductions Column */}
