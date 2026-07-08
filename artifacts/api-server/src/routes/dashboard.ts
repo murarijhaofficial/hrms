@@ -160,7 +160,7 @@ router.get("/dashboard/recent-activity", protect, async (req, res): Promise<void
   }).from(leavesTable)
     .leftJoin(employeesTable, eq(leavesTable.employeeId, employeesTable.id))
     .where(teamFilter)
-    .orderBy(leavesTable.createdAt)
+    .orderBy(sql`${leavesTable.createdAt} DESC`)
     .limit(5);
 
   const recentExpenses = await db.select({
@@ -175,7 +175,7 @@ router.get("/dashboard/recent-activity", protect, async (req, res): Promise<void
   }).from(expensesTable)
     .leftJoin(employeesTable, eq(expensesTable.employeeId, employeesTable.id))
     .where(teamFilter)
-    .orderBy(expensesTable.createdAt)
+    .orderBy(sql`${expensesTable.createdAt} DESC`)
     .limit(5);
 
   const activities = [

@@ -197,8 +197,8 @@ export default function Tracking() {
 
   const isManager = user?.role === "MANAGER" || user?.role === "TEAM_LEADER";
 
-  // Managers only see their direct reports in the dropdown, filtered to Field Executives
-  const fieldEmployees = employees.filter((e) => e.role === "Field Executive");
+  // Managers only see their direct reports in the dropdown, filtered to Business Executives
+  const fieldEmployees = employees.filter((e) => e.role === "Business Executive");
   const selectableEmployees = isManager && user?.employeeId
     ? fieldEmployees.filter((e) => (e as any).managerId === user.employeeId)
     : fieldEmployees;
@@ -218,14 +218,14 @@ export default function Tracking() {
     { query: { queryKey: empId ? ["visit-summary", empId, date] : ["visit-summary", date] } }
   );
 
-  // Filter locations: by selected employee, then by team if manager, and only include Field Executives
+  // Filter locations: by selected employee, then by team if manager, and only include Business Executives
   const visibleLocations = (() => {
     let locs = liveLocations as LiveLocation[];
     
-    // Filter to only include Field Executives
+    // Filter to only include Business Executives
     locs = locs.filter((l) => {
       const emp = employees.find((e) => e.id === l.employeeId);
-      return emp?.role === "Field Executive";
+      return emp?.role === "Business Executive";
     });
 
     // Managers only see their team

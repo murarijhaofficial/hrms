@@ -46,8 +46,8 @@ const ALL_NAV = [
     name: "My Profile",
     href: "/profile",
     icon: UserCircle,
-    // Only employees/interns get this — their personal landing page
-    visibleTo: ["EMPLOYEE", "INTERN"] as Role[],
+    // Employees, Interns, HR, and Managers can access their profile
+    visibleTo: ["EMPLOYEE", "INTERN", "HR", "MANAGER", "TEAM_LEADER"] as Role[],
   },
   {
     name: "Directory",

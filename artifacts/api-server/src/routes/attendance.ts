@@ -337,12 +337,45 @@ router.patch("/attendance/:id/approve", protect, authorize("SUPER_ADMIN", "ADMIN
     return;
   }
 
+  // Fetch the existing attendance record first
+  const existing = await db
+    .select()
+    .from(attendanceTable)
+    .where(eq(attendanceTable.id, params.data.id));
+
+  if (existing.length === 0) {
+    res.status(404).json({ error: "Attendance record not found" });
+    return;
+  }
+
+  const attendanceRecord = existing[0];
+
+  // MANAGER access control: managers can only approve attendance for their direct reports
+  if (req.user!.role === "MANAGER" && req.user!.employeeId) {
+    const reportingEmployee = await db
+      .select({ managerId: employeesTable.managerId })
+      .from(employeesTable)
+      .where(eq(employeesTable.id, attendanceRecord.employeeId));
+
+    if (reportingEmployee.length === 0 || reportingEmployee[0].managerId !== req.user!.employeeId) {
+      res.status(403).json({ error: "You can only approve attendance for your direct reports." });
+      return;
+    }
+  }
+
+  // If approving and current status is Absent, automatically change to Present
+  const statusUpdate: Partial<typeof attendanceTable.$inferInsert> = {};
+  if (parsed.data.action === "Approved" && attendanceRecord.status === "Absent") {
+    statusUpdate.status = "Present";
+  }
+
   const [record] = await db
     .update(attendanceTable)
     .set({
       approvalStatus: parsed.data.action,
       approvedBy: parsed.data.approvedBy ?? undefined,
       remarks: parsed.data.remarks ?? undefined,
+      ...statusUpdate,
     })
     .where(eq(attendanceTable.id, params.data.id))
     .returning();

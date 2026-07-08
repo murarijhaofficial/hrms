@@ -71,7 +71,7 @@ type EmployeeRow = {
 
 const EMPLOYEE_ROLES = [
   "Desk Employee",
-  "Field Executive",
+  "Business Executive",
   "Manager",
   "Team Leader",
   "HR Admin",

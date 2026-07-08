@@ -36,7 +36,7 @@ import { useAuth, authFetch } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
 
 const EMPLOYEE_ROLES = [
-  "Desk Employee", "Field Executive", "Manager", "Team Leader", "HR Admin", "Intern",
+  "Desk Employee", "Business Executive", "Manager", "Team Leader", "HR Admin", "Intern",
 ];
 
 // ─── Edit Employee Dialog ──────────────────────────────────────────────────────
@@ -853,10 +853,9 @@ export default function EmployeeProfile() {
 
       {/* Tabs */}
       <Tabs defaultValue="personal" className="w-full">
-        <TabsList className="grid w-full grid-cols-3 max-w-md h-auto p-1">
+        <TabsList className="grid w-full grid-cols-2 max-w-md h-auto p-1">
           <TabsTrigger value="personal" className="py-2" data-testid="tab-personal">Personal Info</TabsTrigger>
           <TabsTrigger value="salary" className="py-2" data-testid="tab-salary">Salary & Bank</TabsTrigger>
-          <TabsTrigger value="leave" className="py-2" data-testid="tab-leave">Leave Balance</TabsTrigger>
         </TabsList>
 
         {/* Personal Info */}
@@ -958,8 +957,8 @@ export default function EmployeeProfile() {
           </Card>
         </TabsContent>
 
-        {/* Leave Balance */}
-        <TabsContent value="leave" className="mt-6 space-y-4">
+        {/* Leave Balance — hidden from UI, preserved for Admin/HR internal use */}
+        <TabsContent value="leave" className="mt-6 space-y-4 hidden">
           {/* Admin/HR edit button */}
           {canEditLeaveBalance && (
             <div className="flex justify-end">

@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "wouter";
-import { useGetEmployee, useUpdateEmployee, useGetLeaveBalance } from "@workspace/api-client-react";
+import { useGetEmployee, useUpdateEmployee } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth, authFetch } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
@@ -26,7 +25,6 @@ import { format } from "date-fns";
 function ChangePasswordDialog({
   open, onOpenChange,
 }: { open: boolean; onOpenChange: (v: boolean) => void }) {
-  const { user } = useAuth();
   const { toast } = useToast();
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -217,12 +215,11 @@ export default function MyProfile() {
   const queryClient = useQueryClient();
   const employeeId = user?.employeeId;
 
+  // Only HR, ADMIN, and SUPER_ADMIN can change their own passwords
+  const canChangePassword = ["HR", "ADMIN", "SUPER_ADMIN"].includes(user?.role ?? "");
+
   const { data: employee, isLoading } = useGetEmployee(employeeId ?? 0, {
     query: { enabled: !!employeeId, queryKey: [`/api/employees/${employeeId ?? 0}`] },
-  });
-
-  const { data: leaveBalance, isLoading: isLoadingLeave } = useGetLeaveBalance(employeeId ?? 0, {
-    query: { enabled: !!employeeId, queryKey: [`/api/leaves/balance/${employeeId ?? 0}`] },
   });
 
   const [editOpen, setEditOpen] = useState(false);
@@ -275,9 +272,11 @@ export default function MyProfile() {
           <Button variant="outline" size="sm" className="gap-2" onClick={() => setEditOpen(true)}>
             <Pencil className="h-4 w-4" /> Edit Details
           </Button>
-          <Button variant="outline" size="sm" className="gap-2 text-amber-600 border-amber-200 hover:bg-amber-50" onClick={() => setPwdOpen(true)}>
-            <KeyRound className="h-4 w-4" /> Change Password
-          </Button>
+          {canChangePassword && (
+            <Button variant="outline" size="sm" className="gap-2 text-amber-600 border-amber-200 hover:bg-amber-50" onClick={() => setPwdOpen(true)}>
+              <KeyRound className="h-4 w-4" /> Change Password
+            </Button>
+          )}
         </div>
       </div>
 
@@ -322,7 +321,6 @@ export default function MyProfile() {
       <Tabs defaultValue="personal">
         <TabsList className="max-w-sm h-auto p-1">
           <TabsTrigger value="personal" className="py-2">Personal Info</TabsTrigger>
-          <TabsTrigger value="leave" className="py-2">Leave Balance</TabsTrigger>
           <TabsTrigger value="account" className="py-2">Account</TabsTrigger>
         </TabsList>
 
@@ -350,62 +348,23 @@ export default function MyProfile() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="leave" className="mt-6 space-y-4">
-          {isLoadingLeave ? (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Card key={i}><CardContent className="p-4"><Skeleton className="h-16 w-full" /></CardContent></Card>
-              ))}
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                {[
-                  { title: "Casual", total: leaveBalance?.casual ?? 12, used: leaveBalance?.casualUsed ?? 0, color: "text-primary bg-primary/10" },
-                  { title: "Sick", total: leaveBalance?.sick ?? 12, used: leaveBalance?.sickUsed ?? 0, color: "text-warning bg-warning/10" },
-                  { title: "Earned", total: leaveBalance?.earned ?? 15, used: leaveBalance?.earnedUsed ?? 0, color: "text-success bg-success/10" },
-                  { title: "Unpaid", total: null, used: leaveBalance?.unpaidUsed ?? 0, color: "text-destructive bg-destructive/10" },
-                ].map((lb) => (
-                  <Card key={lb.title}>
-                    <CardContent className="p-4 text-center">
-                      <div className="text-xs text-muted-foreground mb-2 font-medium">{lb.title} Leave</div>
-                      <div className="text-3xl font-bold">
-                        {lb.total !== null ? lb.total - lb.used : lb.used}
-                      </div>
-                      <div className="text-xs text-muted-foreground mt-1">
-                        {lb.total !== null ? "available" : "days taken"}
-                      </div>
-                      {lb.total !== null && (
-                        <div className={`mt-2 text-xs px-2 py-0.5 rounded-full inline-block ${lb.color}`}>
-                          {lb.used} / {lb.total} used
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-              <p className="text-xs text-muted-foreground text-center">
-                Leave balances for {new Date().getFullYear()}. Contact HR to request adjustments.
-              </p>
-            </>
-          )}
-        </TabsContent>
-
         <TabsContent value="account" className="mt-6">
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Login Account</CardTitle>
-              <CardDescription>Manage your login credentials</CardDescription>
+              <CardDescription>Your login credentials and system role</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <InfoRow icon={<Mail className="h-4 w-4" />} label="Login Email" value={user?.email ?? "—"} />
               <InfoRow icon={<Award className="h-4 w-4" />} label="Role" value={user?.role ?? "—"} />
-              <div className="pt-2">
-                <Button variant="outline" className="gap-2 text-amber-600 border-amber-200 hover:bg-amber-50" onClick={() => setPwdOpen(true)}>
-                  <KeyRound className="h-4 w-4" /> Change Password
-                </Button>
-                <p className="text-xs text-muted-foreground mt-2">You must enter your current password to set a new one.</p>
-              </div>
+              {canChangePassword && (
+                <div className="pt-2">
+                  <Button variant="outline" className="gap-2 text-amber-600 border-amber-200 hover:bg-amber-50" onClick={() => setPwdOpen(true)}>
+                    <KeyRound className="h-4 w-4" /> Change Password
+                  </Button>
+                  <p className="text-xs text-muted-foreground mt-2">You must enter your current password to set a new one.</p>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -413,7 +372,7 @@ export default function MyProfile() {
 
       {/* Dialogs */}
       <EditBasicDialog open={editOpen} onOpenChange={setEditOpen} employee={employee} onSuccess={handleEditSuccess} />
-      <ChangePasswordDialog open={pwdOpen} onOpenChange={setPwdOpen} />
+      {canChangePassword && <ChangePasswordDialog open={pwdOpen} onOpenChange={setPwdOpen} />}
     </div>
   );
 }

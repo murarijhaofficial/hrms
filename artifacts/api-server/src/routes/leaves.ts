@@ -105,7 +105,7 @@ router.get("/leaves", protect, async (req, res): Promise<void> => {
         month != null ? sql`to_char(${leavesTable.fromDate}::date, 'YYYY-MM') = ${month}` : undefined
       )
     )
-    .orderBy(leavesTable.createdAt);
+    .orderBy(sql`${leavesTable.createdAt} DESC`);
 
   res.json(rows.map((l) => ({ ...l, approverName: null, createdAt: l.createdAt.toISOString() })));
 });

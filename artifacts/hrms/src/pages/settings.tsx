@@ -146,7 +146,7 @@ export default function Settings() {
         <TabsContent value="locations" className="mt-4 space-y-4">
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted-foreground">
-              Define office geo-fence locations. Field executives must be within the radius to mark valid attendance.
+              Define office geo-fence locations. Business executives must be within the radius to mark valid attendance.
             </p>
             <Dialog open={addLocOpen} onOpenChange={setAddLocOpen}>
               <DialogTrigger asChild>

@@ -63,8 +63,8 @@ export default function AttendancePage() {
   const role = user?.role ?? "";
   const isEmployee = role === "EMPLOYEE" || role === "INTERN";
   const isManager = role === "MANAGER" || role === "TEAM_LEADER";
-  // Attendance approval: ADMIN and HR only (not manager)
-  const canApprove = ["SUPER_ADMIN", "ADMIN", "HR"].includes(role);
+  // Attendance approval: ADMIN, HR, and MANAGER roles can approve
+  const canApprove = ["SUPER_ADMIN", "ADMIN", "HR", "MANAGER"].includes(role);
   const canSeeSettings = ["SUPER_ADMIN", "ADMIN", "HR"].includes(role);
 
   const [month, setMonth] = useState(format(new Date(), "yyyy-MM"));
@@ -253,11 +253,24 @@ export default function AttendancePage() {
       ? todayAttendanceIds.has(user.employeeId)
       : false;
 
+  // Check if EOD has already been submitted today (to prevent duplicate Day End)
+  const hasEndedToday =
+    isEmployee && user?.employeeId
+      ? ((attendanceList || []) as any[]).some(
+          (r: any) => r.employeeId === user.employeeId && r.date === currentDate && r.eodSubmitted === true
+        )
+      : false;
+
   const dayStartCandidates = (employeesList || []).filter(
     (employee: any) => !todayAttendanceIds.has(employee.id)
   );
 
   const canOpenDayStart = isEmployee ? !hasStartedToday : dayStartCandidates.length > 0;
+
+  // Day End is only allowed if: Day Start has been done, and EOD hasn't been submitted yet
+  const canOpenDayEnd = isEmployee
+    ? hasStartedToday && !hasEndedToday
+    : true; // Non-employees (managers/admins) can always open the dialog
 
   const absentTodayRows = isCurrentMonth
     ? visibleEmployees
@@ -460,7 +473,16 @@ export default function AttendancePage() {
           >
             <Clock className="h-4 w-4 mr-2" /> Day Start
           </Button>
-          <Button variant="secondary" onClick={() => setIsEndDialog(true)} data-testid="button-day-end">
+          <Button variant="secondary" onClick={() => setIsEndDialog(true)} data-testid="button-day-end"
+            disabled={isEmployee && !canOpenDayEnd}
+            title={
+              isEmployee && !hasStartedToday
+                ? "You must start your day first"
+                : isEmployee && hasEndedToday
+                ? "You have already submitted EOD for today"
+                : undefined
+            }
+          >
             Day End
           </Button>
         </div>

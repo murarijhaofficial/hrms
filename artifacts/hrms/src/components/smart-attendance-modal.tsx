@@ -127,7 +127,7 @@ export function SmartAttendanceModal({
   }, [open]);
 
   const selectedEmp = employees.find((e) => e.id.toString() === selectedEmployee);
-  const isFieldExecutive = selectedEmp?.role === "Field Executive";
+  const isFieldExecutive = selectedEmp?.role === "Business Executive";
 
   const totalMins = currentTime.getHours() * 60 + currentTime.getMinutes();
   const { status: predictedStatus, color: statusColor } = getStatusFromTime(totalMins, settings);
@@ -305,7 +305,7 @@ export function SmartAttendanceModal({
               <h3 className="font-medium">Capture Selfie</h3>
               <p className="text-xs text-muted-foreground mt-1">
                 {isFieldExecutive
-                  ? "Required — Live selfie for Field Executive verification"
+                  ? "Required — Live selfie for Business Executive verification"
                   : "Required — Desk employee attendance verification"}
               </p>
             </div>
@@ -469,7 +469,7 @@ export function SmartAttendanceModal({
                 <div className="flex items-center gap-2 text-red-700 dark:text-red-400 text-sm">
                   <XCircle className="h-4 w-4" />
                   {isFieldExecutive
-                    ? "GPS access denied — required for Field Executives"
+                    ? "GPS access denied — required for Business Executives"
                     : "GPS unavailable"}
                 </div>
                 <Button size="sm" variant="outline" onClick={captureGPS} className="mt-2 w-full">

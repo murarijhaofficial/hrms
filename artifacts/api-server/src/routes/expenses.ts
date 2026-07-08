@@ -53,7 +53,7 @@ router.get("/expenses", protect, async (req, res): Promise<void> => {
         month != null ? sql`to_char(${expensesTable.date}::date, 'YYYY-MM') = ${month}` : undefined
       )
     )
-    .orderBy(expensesTable.createdAt);
+    .orderBy(sql`${expensesTable.createdAt} DESC`);
 
   res.json(rows.map((e) => ({ ...e, createdAt: e.createdAt.toISOString() })));
 });

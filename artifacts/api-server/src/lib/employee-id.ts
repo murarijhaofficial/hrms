@@ -56,7 +56,7 @@ export async function generateEmployeeId(
     "HR Admin":        "HR",
     "Manager":         "MGR",
     "Team Leader":     "TL",
-    "Field Executive": "FLD",
+    "Business Executive": "BEX",
     "Desk Employee":   "DSK",
     "Intern":          "INT",
   };
