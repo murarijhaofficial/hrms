@@ -15,8 +15,11 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
 import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import {
   Mail, Phone, MapPin, Calendar, Hash, Building2, Briefcase,
-  Pencil, KeyRound, Award, ShieldAlert,
+  Pencil, KeyRound, Award, ShieldAlert, Users,
 } from "lucide-react";
 import { format } from "date-fns";
 
@@ -109,7 +112,12 @@ function EditBasicDialog({
 }) {
   const { toast } = useToast();
   const updateMutation = useUpdateEmployee();
-  const [form, setForm] = useState({ firstName: "", lastName: "", phone: "", address: "", emergencyContact: "", profilePhoto: "" });
+  const [form, setForm] = useState({
+    firstName: "", lastName: "", phone: "", address: "", emergencyContact: "", profilePhoto: "",
+    dateOfBirth: "", anniversaryDate: "",
+    fatherName: "", motherName: "", spouseName: "",
+    maritalStatus: "", numberOfChildren: "", childrenDetails: "",
+  });
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -121,6 +129,14 @@ function EditBasicDialog({
         address: employee.address ?? "",
         emergencyContact: employee.emergencyContact ?? "",
         profilePhoto: employee.profilePhoto ?? "",
+        dateOfBirth: employee.dateOfBirth ?? "",
+        anniversaryDate: employee.anniversaryDate ?? "",
+        fatherName: employee.fatherName ?? "",
+        motherName: employee.motherName ?? "",
+        spouseName: employee.spouseName ?? "",
+        maritalStatus: employee.maritalStatus ?? "",
+        numberOfChildren: employee.numberOfChildren != null ? String(employee.numberOfChildren) : "",
+        childrenDetails: employee.childrenDetails ?? "",
       });
       setError(null);
     }
@@ -142,12 +158,25 @@ function EditBasicDialog({
       setError("First and last name are required.");
       return;
     }
+    const numChildren = form.numberOfChildren !== "" ? parseInt(form.numberOfChildren, 10) : null;
+    if (form.numberOfChildren !== "" && isNaN(numChildren!)) {
+      setError("Number of children must be a valid number.");
+      return;
+    }
     updateMutation.mutate(
       { id: employee.id, data: {
         firstName: form.firstName.trim(), lastName: form.lastName.trim(),
         phone: form.phone || null, address: form.address || null,
         emergencyContact: form.emergencyContact || null,
         profilePhoto: form.profilePhoto || null,
+        dateOfBirth: form.dateOfBirth || null,
+        anniversaryDate: form.anniversaryDate || null,
+        fatherName: form.fatherName || null,
+        motherName: form.motherName || null,
+        spouseName: form.spouseName || null,
+        maritalStatus: form.maritalStatus || null,
+        numberOfChildren: numChildren,
+        childrenDetails: form.childrenDetails || null,
       }},
       {
         onSuccess: () => { toast({ title: "Profile updated" }); onOpenChange(false); onSuccess?.(); },
@@ -158,10 +187,11 @@ function EditBasicDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md" aria-describedby={undefined}>
-        <DialogHeader><DialogTitle>Edit Basic Details</DialogTitle></DialogHeader>
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" aria-describedby={undefined}>
+        <DialogHeader><DialogTitle>Edit Details</DialogTitle></DialogHeader>
         {error && <p className="text-sm text-destructive bg-destructive/10 rounded-md px-3 py-2">{error}</p>}
-        <div className="space-y-4">
+        <div className="space-y-5">
+          {/* Photo */}
           <div className="flex flex-col items-center gap-2">
             <Avatar className="h-16 w-16 border-2 border-border">
               <AvatarImage src={form.profilePhoto || undefined} />
@@ -174,6 +204,8 @@ function EditBasicDialog({
               <input type="file" accept="image/*" className="hidden" onChange={handlePhotoChange} />
             </label>
           </div>
+
+          {/* Name */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label>First Name *</Label>
@@ -184,6 +216,8 @@ function EditBasicDialog({
               <Input value={form.lastName} onChange={(e) => set("lastName", e.target.value)} />
             </div>
           </div>
+
+          {/* Contact */}
           <div className="space-y-1">
             <Label>Phone</Label>
             <Input value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="9876543210" />
@@ -195,6 +229,72 @@ function EditBasicDialog({
           <div className="space-y-1">
             <Label>Emergency Contact</Label>
             <Input value={form.emergencyContact} onChange={(e) => set("emergencyContact", e.target.value)} placeholder="Name — Phone" />
+          </div>
+
+          {/* Key Dates */}
+          <div className="border-t pt-4">
+            <p className="text-sm font-semibold text-muted-foreground mb-3">Key Dates</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>Date of Birth</Label>
+                <Input type="date" value={form.dateOfBirth} onChange={(e) => set("dateOfBirth", e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <Label>Anniversary Date</Label>
+                <Input type="date" value={form.anniversaryDate} onChange={(e) => set("anniversaryDate", e.target.value)} />
+              </div>
+            </div>
+          </div>
+
+          {/* Family Details */}
+          <div className="border-t pt-4">
+            <p className="text-sm font-semibold text-muted-foreground mb-3">Family Details</p>
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label>Father's Name</Label>
+                  <Input value={form.fatherName} onChange={(e) => set("fatherName", e.target.value)} placeholder="Father's full name" />
+                </div>
+                <div className="space-y-1">
+                  <Label>Mother's Name</Label>
+                  <Input value={form.motherName} onChange={(e) => set("motherName", e.target.value)} placeholder="Mother's full name" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label>Marital Status</Label>
+                  <Select value={form.maritalStatus} onValueChange={(v) => set("maritalStatus", v)}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="single">Single</SelectItem>
+                      <SelectItem value="married">Married</SelectItem>
+                      <SelectItem value="divorced">Divorced</SelectItem>
+                      <SelectItem value="widowed">Widowed</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label>Spouse's Name</Label>
+                  <Input value={form.spouseName} onChange={(e) => set("spouseName", e.target.value)} placeholder="Spouse's full name" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label>Number of Children</Label>
+                  <Input
+                    type="number" min="0" value={form.numberOfChildren}
+                    onChange={(e) => set("numberOfChildren", e.target.value)}
+                    placeholder="0"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>Children Details</Label>
+                  <Input value={form.childrenDetails} onChange={(e) => set("childrenDetails", e.target.value)} placeholder="Names / ages" />
+                </div>
+              </div>
+            </div>
           </div>
         </div>
         <DialogFooter>
@@ -331,8 +431,26 @@ export default function MyProfile() {
               <InfoRow icon={<Mail className="h-4 w-4" />} label="Email" value={employee.email} />
               <InfoRow icon={<Phone className="h-4 w-4" />} label="Phone" value={employee.phone || "Not provided"} />
               <InfoRow icon={<Calendar className="h-4 w-4" />} label="Joining Date" value={employee.joiningDate ? format(new Date(employee.joiningDate), "MMMM d, yyyy") : "—"} />
+              <InfoRow icon={<Calendar className="h-4 w-4" />} label="Date of Birth" value={employee.dateOfBirth ? format(new Date(employee.dateOfBirth), "MMMM d, yyyy") : "Not provided"} />
+              <InfoRow icon={<Calendar className="h-4 w-4" />} label="Anniversary Date" value={employee.anniversaryDate ? format(new Date(employee.anniversaryDate), "MMMM d, yyyy") : "Not provided"} />
               <InfoRow icon={<MapPin className="h-4 w-4" />} label="Address" value={employee.address || "Not provided"} />
               <InfoRow icon={<Award className="h-4 w-4" />} label="Aadhar Number" value={employee.aadharNumber || "Not provided"} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Users className="h-5 w-5" /> Family Details
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+              <InfoRow icon={<Users className="h-4 w-4" />} label="Father's Name" value={employee.fatherName || "Not provided"} />
+              <InfoRow icon={<Users className="h-4 w-4" />} label="Mother's Name" value={employee.motherName || "Not provided"} />
+              <InfoRow icon={<Users className="h-4 w-4" />} label="Marital Status" value={employee.maritalStatus ? employee.maritalStatus.charAt(0).toUpperCase() + employee.maritalStatus.slice(1) : "Not provided"} />
+              <InfoRow icon={<Users className="h-4 w-4" />} label="Spouse's Name" value={employee.spouseName || "Not provided"} />
+              <InfoRow icon={<Users className="h-4 w-4" />} label="Number of Children" value={employee.numberOfChildren != null ? String(employee.numberOfChildren) : "Not provided"} />
+              <InfoRow icon={<Users className="h-4 w-4" />} label="Children Details" value={employee.childrenDetails || "Not provided"} />
             </CardContent>
           </Card>
 
