@@ -37,6 +37,11 @@ const USER_ROLE_TO_EMPLOYEE_ROLE: Record<string, string> = {
   INTERN:      "Intern",
 };
 
+// Valid employee display roles (used in the employees table)
+const VALID_EMPLOYEE_DISPLAY_ROLES = [
+  "Desk Employee", "Business Executive", "Manager", "Team Leader", "HR Admin", "Intern",
+];
+
 // ── GET /users ─────────────────────────────────────────────────────────────
 router.get(
   "/users",
@@ -93,7 +98,7 @@ router.post(
   authorize("SUPER_ADMIN", "ADMIN", "HR"),
   async (req, res): Promise<void> => {
     try {
-      const { name, email, password, role = "EMPLOYEE", departmentId, phone } = req.body;
+      const { name, email, password, role = "EMPLOYEE", departmentId, phone, employeeRole: bodyEmployeeRole } = req.body;
       const rawEmail = String(email ?? "");
       const emailTrimmed = rawEmail.trim();
       const emailLower = emailTrimmed.toLowerCase();
@@ -179,7 +184,12 @@ router.post(
           // Reuse existing unlinked employee record
           const empRow = await pool.query<{ id: number; first_name: string; last_name: string }>(
             `UPDATE employees SET role = $1 WHERE id = $2 RETURNING id, first_name, last_name`,
-            [USER_ROLE_TO_EMPLOYEE_ROLE[role] ?? "Desk Employee", reuseEmployeeId]
+            [
+              (bodyEmployeeRole && VALID_EMPLOYEE_DISPLAY_ROLES.includes(bodyEmployeeRole))
+                ? bodyEmployeeRole
+                : (USER_ROLE_TO_EMPLOYEE_ROLE[role] ?? "Desk Employee"),
+              reuseEmployeeId
+            ]
           );
           linkedEmployeeId = empRow.rows[0]!.id;
           employeeName = `${empRow.rows[0]!.first_name} ${empRow.rows[0]!.last_name}`;
@@ -194,7 +204,9 @@ router.post(
             deptName = deptRow.rows[0]?.name ?? null;
           }
 
-          const employeeRole = USER_ROLE_TO_EMPLOYEE_ROLE[role] ?? "Desk Employee";
+          const employeeRole = (bodyEmployeeRole && VALID_EMPLOYEE_DISPLAY_ROLES.includes(bodyEmployeeRole))
+            ? bodyEmployeeRole
+            : (USER_ROLE_TO_EMPLOYEE_ROLE[role] ?? "Desk Employee");
           const empId = await generateEmployeeId(employeeRole, deptName);
 
           const nameParts = name.trim().split(" ");

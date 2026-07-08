@@ -104,7 +104,7 @@ export default function UsersPage() {
 
   // ── Create user ──────────────────────────────────────────────────────────
   const [createOpen, setCreateOpen] = useState(false);
-  const [form, setForm] = useState({ name: "", email: "", password: "", phone: "", role: "EMPLOYEE", departmentId: "" });
+  const [form, setForm] = useState({ name: "", email: "", password: "", phone: "", role: "EMPLOYEE", departmentId: "", employeeRole: "Desk Employee" });
   const [formError, setFormError] = useState<string | null>(null);
 
   const isNonAdminRole = !PROTECTED_ROLES.includes(form.role);
@@ -122,6 +122,7 @@ export default function UsersPage() {
           password: data.password,
           role: data.role,
           phone: data.phone || "",
+          employeeRole: data.employeeRole || undefined,
           ...(data.departmentId && data.departmentId !== "none"
             ? { departmentId: Number(data.departmentId) }
             : {}),
@@ -139,7 +140,7 @@ export default function UsersPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/employees"], exact: false });
       queryClient.refetchQueries({ queryKey: ["/api/employees"], exact: false });
       setCreateOpen(false);
-      setForm({ name: "", email: "", password: "", phone: "", role: "EMPLOYEE", departmentId: "" });
+      setForm({ name: "", email: "", password: "", phone: "", role: "EMPLOYEE", departmentId: "", employeeRole: "Desk Employee" });
       setFormError(null);
       const msg = created.employeeId
         ? `User created — employee record auto-generated (${created.employeeName})`
@@ -458,7 +459,17 @@ export default function UsersPage() {
               <Label>Role *</Label>
               <Select
                 value={form.role}
-                onValueChange={(v) => setForm({ ...form, role: v })}
+                onValueChange={(v) => {
+                  // Auto-set a sensible default employee display role when system role changes
+                  const defaultDisplayRole: Record<string, string> = {
+                    EMPLOYEE: "Desk Employee",
+                    INTERN: "Intern",
+                    MANAGER: "Manager",
+                    TEAM_LEADER: "Team Leader",
+                    HR: "HR Admin",
+                  };
+                  setForm({ ...form, role: v, employeeRole: defaultDisplayRole[v] ?? "Desk Employee" });
+                }}
               >
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -473,6 +484,29 @@ export default function UsersPage() {
                   : "Admin accounts do not get an employee profile."}
               </p>
             </div>
+            {/* Employee display role — only relevant for non-admin roles */}
+            {isNonAdminRole && (
+              <div className="space-y-2">
+                <Label>Employee Role</Label>
+                <Select
+                  value={form.employeeRole}
+                  onValueChange={(v) => setForm({ ...form, employeeRole: v })}
+                >
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Desk Employee">Desk Employee</SelectItem>
+                    <SelectItem value="Business Executive">Business Executive</SelectItem>
+                    <SelectItem value="Manager">Manager</SelectItem>
+                    <SelectItem value="Team Leader">Team Leader</SelectItem>
+                    <SelectItem value="HR Admin">HR Admin</SelectItem>
+                    <SelectItem value="Intern">Intern</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  This sets the employee profile role (e.g. Desk Employee, Business Executive).
+                </p>
+              </div>
+            )}
             {isNonAdminRole && (
               <div className="space-y-2">
                 <Label>Department (optional)</Label>
