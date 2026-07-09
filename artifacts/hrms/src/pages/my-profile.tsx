@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/select";
 import {
   Mail, Phone, MapPin, Calendar, Hash, Building2, Briefcase,
-  Pencil, KeyRound, Award, ShieldAlert, Users,
+  Pencil, KeyRound, Award, ShieldAlert, Users, Plus, Trash,
 } from "lucide-react";
 import { format } from "date-fns";
 
@@ -118,6 +118,7 @@ function EditBasicDialog({
     fatherName: "", motherName: "", spouseName: "",
     maritalStatus: "", numberOfChildren: "", childrenDetails: "",
   });
+  const [children, setChildren] = useState<Array<{ name: string; dob: string }>>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -138,6 +139,11 @@ function EditBasicDialog({
         numberOfChildren: employee.numberOfChildren != null ? String(employee.numberOfChildren) : "",
         childrenDetails: employee.childrenDetails ?? "",
       });
+      const parsed = (employee.childrenDetails ?? "").split("\n").map((line: string) => {
+        const parts = line.split("—").map((p) => p.trim());
+        return { name: parts[0] || "", dob: parts[1] || "" };
+      }).filter((child) => child.name || child.dob);
+      setChildren(parsed);
       setError(null);
     }
   }, [open, employee]);
@@ -176,7 +182,7 @@ function EditBasicDialog({
         spouseName: form.spouseName || null,
         maritalStatus: form.maritalStatus || null,
         numberOfChildren: numChildren,
-        childrenDetails: form.childrenDetails || null,
+        childrenDetails: children.length ? children.map((c) => `${c.name} — ${c.dob}`).join("\n") : form.childrenDetails || null,
       }},
       {
         onSuccess: () => { toast({ title: "Profile updated" }); onOpenChange(false); onSuccess?.(); },
@@ -280,18 +286,32 @@ function EditBasicDialog({
                   <Input value={form.spouseName} onChange={(e) => set("spouseName", e.target.value)} placeholder="Spouse's full name" />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label>Number of Children</Label>
-                  <Input
-                    type="number" min="0" value={form.numberOfChildren}
-                    onChange={(e) => set("numberOfChildren", e.target.value)}
-                    placeholder="0"
-                  />
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label>Children</Label>
+                  <Button size="sm" variant="ghost" onClick={() => setChildren((c) => [...c, { name: "", dob: "" }])}>
+                    <Plus className="h-4 w-4" /> Add Child
+                  </Button>
                 </div>
-                <div className="space-y-1">
-                  <Label>Children Details</Label>
-                  <Input value={form.childrenDetails} onChange={(e) => set("childrenDetails", e.target.value)} placeholder="Names / ages" />
+                <div className="space-y-2">
+                  {children.length === 0 && <p className="text-sm text-muted-foreground">No children added</p>}
+                  {children.map((c, idx) => (
+                    <div key={idx} className="grid grid-cols-3 gap-3 items-end">
+                      <div className="col-span-1 space-y-1">
+                        <Label className="text-xs">Name</Label>
+                        <Input value={c.name} onChange={(e) => setChildren((old) => { const copy = [...old]; copy[idx] = { ...copy[idx], name: e.target.value }; return copy; })} />
+                      </div>
+                      <div className="col-span-1 space-y-1">
+                        <Label className="text-xs">DOB</Label>
+                        <Input type="date" value={c.dob} onChange={(e) => setChildren((old) => { const copy = [...old]; copy[idx] = { ...copy[idx], dob: e.target.value }; return copy; })} />
+                      </div>
+                      <div className="col-span-1">
+                        <Button variant="outline" size="sm" className="mt-6" onClick={() => setChildren((old) => old.filter((_, i) => i !== idx))}>
+                          <Trash className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
