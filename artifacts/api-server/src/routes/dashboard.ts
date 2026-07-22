@@ -95,20 +95,70 @@ router.get("/dashboard/hr-summary", protect, async (_req, res): Promise<void> =>
   });
 });
 
-router.get("/dashboard/manager-summary", protect, async (_req, res): Promise<void> => {
+router.get("/dashboard/manager-summary", protect, async (req, res): Promise<void> => {
   const today = new Date().toISOString().split("T")[0];
-  const todayAtt = await db.select().from(attendanceTable).where(eq(attendanceTable.date, today));
-  const [teamSize] = await db.select({ count: sql<number>`count(*)::int` }).from(employeesTable).where(eq(employeesTable.status, "active"));
-  const [pendingLeaves] = await db.select({ count: sql<number>`count(*)::int` }).from(leavesTable).where(eq(leavesTable.status, "Pending"));
-  const [pendingExpenses] = await db.select({ count: sql<number>`count(*)::int` }).from(expensesTable).where(eq(expensesTable.status, "Pending"));
+  const managerId = req.user?.employeeId ?? null;
+
+  // Fetch only the manager's direct reports (team members)
+  const teamMembers = managerId
+    ? await db
+        .select({ id: employeesTable.id })
+        .from(employeesTable)
+        .where(and(eq(employeesTable.managerId, managerId), eq(employeesTable.status, "active")))
+    : [];
+
+  const teamIds = teamMembers.map((e) => e.id);
+  const teamSize = teamIds.length;
+
+  // Fetch today's attendance only for team members
+  const todayAtt = teamIds.length > 0
+    ? await db
+        .select()
+        .from(attendanceTable)
+        .where(
+          and(
+            eq(attendanceTable.date, today),
+            sql`${attendanceTable.employeeId} = ANY(ARRAY[${sql.join(teamIds.map((id) => sql`${id}`), sql`, `)}]::int[])`
+          )
+        )
+    : [];
+
+  // Pending leaves/expenses scoped to team members only
+  const [pendingLeaves] = teamIds.length > 0
+    ? await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(leavesTable)
+        .where(
+          and(
+            eq(leavesTable.status, "Pending"),
+            sql`${leavesTable.employeeId} = ANY(ARRAY[${sql.join(teamIds.map((id) => sql`${id}`), sql`, `)}]::int[])`
+          )
+        )
+    : [{ count: 0 }];
+
+  const [pendingExpenses] = teamIds.length > 0
+    ? await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(expensesTable)
+        .where(
+          and(
+            eq(expensesTable.status, "Pending"),
+            sql`${expensesTable.employeeId} = ANY(ARRAY[${sql.join(teamIds.map((id) => sql`${id}`), sql`, `)}]::int[])`
+          )
+        )
+    : [{ count: 0 }];
 
   const fieldExecs = todayAtt.filter((a) => a.status === "Outdoor Duty" && !a.eodSubmitted).length;
   const totalKm = todayAtt.reduce((sum, a) => sum + (a.distanceTravelled ?? 0), 0);
 
-  const todayVisits = await db.execute(sql`SELECT COUNT(*)::int as count FROM visits WHERE visit_date = ${today}`);
+  const todayVisits = teamIds.length > 0
+    ? await db.execute(
+        sql`SELECT COUNT(*)::int as count FROM visits WHERE visit_date = ${today} AND employee_id = ANY(ARRAY[${sql.join(teamIds.map((id) => sql`${id}`), sql`, `)}]::int[])`
+      )
+    : { rows: [{ count: 0 }] };
 
   res.json({
-    teamSize: teamSize?.count ?? 0,
+    teamSize,
     presentToday: todayAtt.filter((a) => ["Present", "WFH", "Outdoor Duty", "Late"].includes(a.status)).length,
     absentToday: todayAtt.filter((a) => a.status === "Absent").length,
     onLeaveToday: todayAtt.filter((a) => a.status === "On Leave").length,
@@ -122,7 +172,61 @@ router.get("/dashboard/manager-summary", protect, async (_req, res): Promise<voi
   });
 });
 
-router.get("/dashboard/pending-approvals", protect, async (_req, res): Promise<void> => {
+router.get("/dashboard/pending-approvals", protect, async (req, res): Promise<void> => {
+  const isManager = req.user?.role === "MANAGER" || req.user?.role === "TEAM_LEADER";
+  const managerId = req.user?.employeeId ?? null;
+
+  if (isManager && managerId) {
+    // Scope everything to the manager's direct reports only
+    const teamMembers = await db
+      .select({ id: employeesTable.id })
+      .from(employeesTable)
+      .where(and(eq(employeesTable.managerId, managerId), eq(employeesTable.status, "active")));
+
+    const teamIds = teamMembers.map((e) => e.id);
+
+    if (teamIds.length === 0) {
+      res.json({ leaves: 0, expenses: 0, attendance: 0, visits: 0, total: 0 });
+      return;
+    }
+
+    const idArray = sql`ARRAY[${sql.join(teamIds.map((id) => sql`${id}`), sql`, `)}]::int[]`;
+
+    const [leaves] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(leavesTable)
+      .where(and(eq(leavesTable.status, "Pending"), sql`${leavesTable.employeeId} = ANY(${idArray})`));
+
+    const [expenses] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(expensesTable)
+      .where(and(eq(expensesTable.status, "Pending"), sql`${expensesTable.employeeId} = ANY(${idArray})`));
+
+    const [attendance] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(attendanceTable)
+      .where(and(eq(attendanceTable.approvalStatus, "Pending"), sql`${attendanceTable.employeeId} = ANY(${idArray})`));
+
+    const visits = await db.execute(
+      sql`SELECT COUNT(*)::int as count FROM visits WHERE status = 'Invalid' AND employee_id = ANY(${idArray})`
+    );
+
+    const leavesCount = leaves?.count ?? 0;
+    const expensesCount = expenses?.count ?? 0;
+    const attendanceCount = attendance?.count ?? 0;
+    const visitsCount = (visits.rows[0] as { count: number })?.count ?? 0;
+
+    res.json({
+      leaves: leavesCount,
+      expenses: expensesCount,
+      attendance: attendanceCount,
+      visits: visitsCount,
+      total: leavesCount + expensesCount + attendanceCount + visitsCount,
+    });
+    return;
+  }
+
+  // Admin / HR / Super Admin — org-wide counts
   const [leaves] = await db.select({ count: sql<number>`count(*)::int` }).from(leavesTable).where(eq(leavesTable.status, "Pending"));
   const [expenses] = await db.select({ count: sql<number>`count(*)::int` }).from(expensesTable).where(eq(expensesTable.status, "Pending"));
   const [attendance] = await db.select({ count: sql<number>`count(*)::int` }).from(attendanceTable).where(eq(attendanceTable.approvalStatus, "Pending"));

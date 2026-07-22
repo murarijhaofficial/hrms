@@ -104,6 +104,7 @@ const EMPTY_FORM = {
   pfNumber: "",
   esiNumber: "",
   incentives: "",
+  targetAssign: "",
   targetAchieved: "",
   netTakeHomeSalary: "",
   fatherName: "",
@@ -221,6 +222,7 @@ function EmployeeFormDialog({
       pfNumber: form.pfNumber || null,
       esiNumber: form.esiNumber || null,
       incentives: form.incentives ? Number(form.incentives) : 0,
+      targetAssign: form.targetAssign ? Number(form.targetAssign) : 0,
       targetAchieved: form.targetAchieved ? Number(form.targetAchieved) : 0,
       netTakeHomeSalary: form.netTakeHomeSalary ? Number(form.netTakeHomeSalary) : 0,
       fatherName: (form as any).fatherName || null,
@@ -589,15 +591,23 @@ function EmployeeFormDialog({
               <div className="space-y-2">
                 <Label>Target Assign</Label>
                 <Input
-                  value={form.targetAchieved ?? ""}
-                  onChange={(e) => set("targetAchieved", e.target.value)}
+                  value={form.targetAssign ?? ""}
+                  onChange={(e) => set("targetAssign", e.target.value)}
                   placeholder="e.g. 10000"
                   inputMode="numeric"
                 />
               </div>
             </div>
-
-            {/* Keep netTakeHomeSalary available in payload, but UI can be optional */}
+            <div className="space-y-2">
+              <Label>Target Achieved</Label>
+              <Input
+                value={form.targetAchieved ?? ""}
+                onChange={(e) => set("targetAchieved", e.target.value)}
+                placeholder="e.g. 8000"
+                inputMode="numeric"
+              />
+              <p className="text-xs text-muted-foreground">Actual target achieved by the employee. Visible to employee but editable only by Admin/HR.</p>
+            </div>
             <div className="space-y-2">
               <Label>Net Take Home Salary</Label>
               <Input
@@ -706,6 +716,7 @@ export default function Employees() {
         maritalStatus: (editEmployee as any).maritalStatus ?? "",
         childrenDetails: (editEmployee as any).childrenDetails ?? "",
         incentives: (editEmployee as any).incentives ?? "",
+        targetAssign: (editEmployee as any).targetAssign ?? "",
         targetAchieved: (editEmployee as any).targetAchieved ?? "",
         netTakeHomeSalary: (editEmployee as any).netTakeHomeSalary ?? "",
       }

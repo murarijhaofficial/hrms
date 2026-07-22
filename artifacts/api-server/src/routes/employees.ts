@@ -79,6 +79,7 @@ router.get(
         numberOfChildren: employeesTable.numberOfChildren,
         childrenDetails: employeesTable.childrenDetails,
         incentives: employeesTable.incentives,
+        targetAssign: employeesTable.targetAssign,
         targetAchieved: employeesTable.targetAchieved,
         netTakeHomeSalary: employeesTable.netTakeHomeSalary,
         branch: employeesTable.branch,
@@ -132,6 +133,7 @@ router.get(
       numberOfChildren: e.numberOfChildren ?? undefined,
       childrenDetails: e.childrenDetails ?? undefined,
       incentives: e.incentives ?? undefined,
+      targetAssign: (e as any).targetAssign ?? undefined,
       targetAchieved: e.targetAchieved ?? undefined,
       netTakeHomeSalary: e.netTakeHomeSalary ?? undefined,
     }));
@@ -187,13 +189,16 @@ router.post(
       incentives: parsed.data.incentives ?? 0,
       dateOfBirth: parsed.data.dateOfBirth ?? null,
       anniversaryDate: parsed.data.anniversaryDate ?? null,
+      targetAssign: (parsed.data as any).targetAssign ?? 0,
       targetAchieved: parsed.data.targetAchieved ?? 0,
       netTakeHomeSalary: parsed.data.netTakeHomeSalary ?? 0,
     };
 
+    // targetAssign needs explicit typed column reference so Drizzle maps to target_assign column
+    const { targetAssign: insertTargetAssign, ...restInsertData } = insertData as any;
     const [emp] = await db
       .insert(employeesTable)
-      .values(insertData)
+      .values({ ...restInsertData, targetAssign: insertTargetAssign ?? 0 })
       .returning();
 
     // If a user with the same email exists and is not yet linked, auto-link them
@@ -267,6 +272,7 @@ router.get(
         numberOfChildren: employeesTable.numberOfChildren,
         childrenDetails: employeesTable.childrenDetails,
         incentives: employeesTable.incentives,
+        targetAssign: employeesTable.targetAssign,
         targetAchieved: employeesTable.targetAchieved,
         netTakeHomeSalary: employeesTable.netTakeHomeSalary,
         branch: employeesTable.branch,
@@ -316,6 +322,7 @@ router.get(
       numberOfChildren: emp.numberOfChildren ?? undefined,
       childrenDetails: emp.childrenDetails ?? undefined,
       incentives: emp.incentives ?? undefined,
+      targetAssign: (emp as any).targetAssign ?? undefined,
       targetAchieved: emp.targetAchieved ?? undefined,
       netTakeHomeSalary: emp.netTakeHomeSalary ?? undefined,
     });
@@ -355,6 +362,14 @@ router.patch(
       updateData[k] = v;
     }
 
+    // Extract fields that need explicit Drizzle column mapping (camelCase → snake_case)
+    // targetAssign must be set via the typed column ref, not the raw string key
+    const extraUpdates: Partial<typeof employeesTable.$inferInsert> = {};
+    if (updateData.targetAssign !== undefined) {
+      extraUpdates.targetAssign = updateData.targetAssign as number;
+      delete updateData.targetAssign;
+    }
+
     if (updateData.profilePhoto && typeof updateData.profilePhoto === "string" && updateData.profilePhoto.startsWith("data:")) {
       const [currEmp] = await db
         .select({ firstName: employeesTable.firstName, lastName: employeesTable.lastName })
@@ -376,7 +391,7 @@ router.patch(
 
     const [emp] = await db
       .update(employeesTable)
-      .set(updateData)
+      .set({ ...updateData, ...extraUpdates })
       .where(eq(employeesTable.id, params.data.id))
       .returning();
 

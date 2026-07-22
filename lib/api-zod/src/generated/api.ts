@@ -62,6 +62,7 @@ export const ListEmployeesResponseItem = zod.object({
   "numberOfChildren": zod.number().nullish(),
   "childrenDetails": zod.string().nullish(),
   "incentives": zod.number().nullish(),
+  "targetAssign": zod.number().nullish(),
   "targetAchieved": zod.number().nullish(),
   "netTakeHomeSalary": zod.number().nullish(),
   "createdAt": zod.string().optional()
@@ -99,6 +100,7 @@ export const CreateEmployeeBody = zod.object({
   "numberOfChildren": zod.number().nullish(),
   "childrenDetails": zod.string().nullish(),
   "incentives": zod.number().nullish(),
+  "targetAssign": zod.number().nullish(),
   "targetAchieved": zod.number().nullish(),
   "netTakeHomeSalary": zod.number().nullish()
 })
@@ -144,6 +146,7 @@ export const GetEmployeeResponse = zod.object({
   "numberOfChildren": zod.number().nullish(),
   "childrenDetails": zod.string().nullish(),
   "incentives": zod.number().nullish(),
+  "targetAssign": zod.number().nullish(),
   "targetAchieved": zod.number().nullish(),
   "netTakeHomeSalary": zod.number().nullish(),
   "createdAt": zod.string().optional()
@@ -184,6 +187,7 @@ export const UpdateEmployeeBody = zod.object({
   "numberOfChildren": zod.number().nullish(),
   "childrenDetails": zod.string().nullish(),
   "incentives": zod.number().nullish(),
+  "targetAssign": zod.number().nullish(),
   "targetAchieved": zod.number().nullish(),
   "netTakeHomeSalary": zod.number().nullish()
 })

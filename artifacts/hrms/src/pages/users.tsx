@@ -230,6 +230,46 @@ export default function UsersPage() {
     onError: () => toast({ title: "Failed to delete user", variant: "destructive" }),
   });
 
+  // ── Change Role ──────────────────────────────────────────────────────────────
+  const [changeRoleUser, setChangeRoleUser] = useState<AppUser | null>(null);
+  const [newRole, setNewRole] = useState("");
+  const [changeRoleError, setChangeRoleError] = useState<string | null>(null);
+  const [changingRole, setChangingRole] = useState(false);
+
+  const openChangeRole = (u: AppUser) => {
+    setChangeRoleUser(u);
+    setNewRole(u.role);
+    setChangeRoleError(null);
+  };
+
+  const handleChangeRole = async () => {
+    if (!changeRoleUser || !newRole) return;
+    if (newRole === changeRoleUser.role) {
+      setChangeRoleError("Please select a different role.");
+      return;
+    }
+    setChangingRole(true);
+    setChangeRoleError(null);
+    try {
+      const res = await authFetch(`/api/users/${changeRoleUser.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: newRole }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error((body as any).message || "Failed to change role");
+      }
+      queryClient.invalidateQueries({ queryKey: USERS_KEY });
+      toast({ title: `Role updated to ${newRole.replace(/_/g, " ")} for ${changeRoleUser.name}` });
+      setChangeRoleUser(null);
+    } catch (err: any) {
+      setChangeRoleError(err.message ?? "Failed to change role");
+    } finally {
+      setChangingRole(false);
+    }
+  };
+
   const handleCreate = () => {
     setFormError(null);
     if (!form.name.trim() || !form.email.trim() || !form.password.trim()) {
@@ -238,6 +278,9 @@ export default function UsersPage() {
     }
     createMutation.mutate(form);
   };
+
+  // Roles admin/HR can assign when changing role
+  const assignableRoles = isAdmin ? ALL_ROLES : HR_CREATABLE_ROLES;
 
   if (!canManage) {
     return (
@@ -370,6 +413,9 @@ export default function UsersPage() {
                       <div className="flex items-center justify-end gap-1">
                         {canAct && (
                           <>
+                            <Button size="sm" variant="outline" className="text-blue-600 border-blue-200 hover:bg-blue-50" onClick={() => openChangeRole(u)}>
+                              <ShieldCheck className="h-3.5 w-3.5 mr-1" /> Role
+                            </Button>
                             <Button size="sm" variant="outline" className="text-amber-600 border-amber-200 hover:bg-amber-50" onClick={() => openResetDialog(u)}>
                               <KeyRound className="h-3.5 w-3.5 mr-1" /> Reset
                             </Button>
@@ -406,6 +452,52 @@ export default function UsersPage() {
           onPageSizeChange={(s) => { setPageSize(s); setPage(1); }}
         />
       </Card>
+
+      {/* ── Change Role Dialog ── */}
+      <Dialog open={changeRoleUser !== null} onOpenChange={(o) => !o && setChangeRoleUser(null)}>
+        <DialogContent className="max-w-sm" aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ShieldCheck className="h-5 w-5" /> Change Role
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Changing role for{" "}
+            <span className="font-medium text-foreground">{changeRoleUser?.name}</span>.
+            Current role:{" "}
+            <span className={`font-medium px-1.5 py-0.5 rounded text-xs ${roleBadgeClass(changeRoleUser?.role ?? "")}`}>
+              {changeRoleUser?.role?.replace(/_/g, " ")}
+            </span>
+          </p>
+          {changeRoleError && (
+            <p className="text-sm text-destructive bg-destructive/10 rounded-md px-3 py-2">
+              {changeRoleError}
+            </p>
+          )}
+          <div className="space-y-2">
+            <Label>New Role *</Label>
+            <Select value={newRole} onValueChange={setNewRole}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {assignableRoles.map((r) => (
+                  <SelectItem key={r} value={r}>
+                    {r.replace(/_/g, " ")}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              This changes the login system role. The linked employee record role is not affected.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setChangeRoleUser(null)}>Cancel</Button>
+            <Button onClick={handleChangeRole} disabled={changingRole || newRole === changeRoleUser?.role}>
+              {changingRole ? "Saving…" : "Save Role"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* ── Create User Dialog ── */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>

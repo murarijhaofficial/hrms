@@ -295,6 +295,14 @@ router.post("/attendance/day-end", protect, async (req, res): Promise<void> => {
     return;
   }
 
+  // Prevent submitting EOD more than once per day
+  if (existing[0].eodSubmitted) {
+    res.status(409).json({
+      error: "Day already ended. EOD has already been submitted for today.",
+    });
+    return;
+  }
+
   const checkIn = existing[0].checkInTime;
   const checkOut = new Date();
   const workingHours = checkIn
@@ -438,17 +446,49 @@ router.get("/attendance/summary", protect, async (req, res): Promise<void> => {
 });
 
 // ── Today's Attendance ─────────────────────────────────
-router.get("/attendance/today", protect, async (_req, res): Promise<void> => {
+router.get("/attendance/today", protect, async (req, res): Promise<void> => {
   await syncAbsentAttendance();
   const today = new Date().toISOString().split("T")[0];
-  const totalEmployees = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(employeesTable)
-    .where(eq(employeesTable.status, "active"));
-  const todayRows = await db
-    .select()
-    .from(attendanceTable)
-    .where(eq(attendanceTable.date, today));
+
+  const isManager = req.user?.role === "MANAGER" || req.user?.role === "TEAM_LEADER";
+  const managerId = req.user?.employeeId ?? null;
+
+  let todayRows: (typeof attendanceTable.$inferSelect)[];
+  let totalActive: number;
+
+  if (isManager && managerId) {
+    // Fetch only direct reports
+    const teamMembers = await db
+      .select({ id: employeesTable.id })
+      .from(employeesTable)
+      .where(and(eq(employeesTable.managerId, managerId), eq(employeesTable.status, "active")));
+
+    const teamIds = teamMembers.map((e) => e.id);
+    totalActive = teamIds.length;
+
+    todayRows = teamIds.length > 0
+      ? await db
+          .select()
+          .from(attendanceTable)
+          .where(
+            and(
+              eq(attendanceTable.date, today),
+              sql`${attendanceTable.employeeId} = ANY(ARRAY[${sql.join(teamIds.map((id) => sql`${id}`), sql`, `)}]::int[])`
+            )
+          )
+      : [];
+  } else {
+    const totalEmployees = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(employeesTable)
+      .where(eq(employeesTable.status, "active"));
+
+    totalActive = totalEmployees[0]?.count ?? 0;
+    todayRows = await db
+      .select()
+      .from(attendanceTable)
+      .where(eq(attendanceTable.date, today));
+  }
 
   res.json({
     date: today,
@@ -459,8 +499,7 @@ router.get("/attendance/today", protect, async (_req, res): Promise<void> => {
     lateCount: todayRows.filter((r) => r.status === "Late").length,
     onLeaveCount: todayRows.filter((r) => r.status === "On Leave").length,
     fieldCount: todayRows.filter((r) => r.status === "Outdoor Duty").length,
-    notCheckedIn:
-      (totalEmployees[0]?.count ?? 0) - todayRows.length,
+    notCheckedIn: totalActive - todayRows.length,
     activeFieldExecutives: todayRows.filter(
       (r) => r.status === "Outdoor Duty" && !r.eodSubmitted
     ).length,

@@ -35,7 +35,10 @@ export default function Dashboard() {
 
   const isManager = user?.role === "MANAGER" || user?.role === "TEAM_LEADER";
 
-  const { data: dashboard, isLoading: isLoadingDash } = useGetHrDashboard();
+  // Admin/HR/SuperAdmin use the HR summary; managers don't need it
+  const { data: dashboard, isLoading: isLoadingDash } = useGetHrDashboard({
+    query: { enabled: !isManager },
+  });
   const { data: attendance, isLoading: isLoadingAtt } = useGetTodayAttendance();
   const { data: pending, isLoading: isLoadingPend } = useGetPendingApprovals();
   const { data: activity, isLoading: isLoadingAct } = useGetRecentActivity();
@@ -56,7 +59,52 @@ export default function Dashboard() {
           <p className="text-muted-foreground">{format(today, "EEEE, MMMM d, yyyy")}</p>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Present Today</CardTitle>
+              <UserCheck className="h-4 w-4 text-success" />
+            </CardHeader>
+            <CardContent>
+              {isLoadingAtt ? <Skeleton className="h-8 w-20" /> : (
+                <>
+                  <div className="text-2xl font-bold text-success">{attendance?.presentCount || 0}</div>
+                  <p className="text-xs text-muted-foreground mt-1">{attendance?.lateCount || 0} late</p>
+                </>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Absent Today</CardTitle>
+              <Users className="h-4 w-4 text-destructive" />
+            </CardHeader>
+            <CardContent>
+              {isLoadingAtt ? <Skeleton className="h-8 w-20" /> : (
+                <>
+                  <div className="text-2xl font-bold text-destructive">{attendance?.absentCount || 0}</div>
+                  <p className="text-xs text-muted-foreground mt-1">Not checked in</p>
+                </>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">On Leave Today</CardTitle>
+              <CalendarOff className="h-4 w-4 text-orange-500" />
+            </CardHeader>
+            <CardContent>
+              {isLoadingAtt ? <Skeleton className="h-8 w-20" /> : (
+                <>
+                  <div className="text-2xl font-bold text-orange-500">{attendance?.onLeaveCount || 0}</div>
+                  <p className="text-xs text-muted-foreground mt-1">Approved leave</p>
+                </>
+              )}
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Pending Approvals</CardTitle>
@@ -69,36 +117,6 @@ export default function Dashboard() {
                   <p className="text-xs text-muted-foreground mt-1">
                     {pending?.leaves || 0} leaves · {pending?.expenses || 0} expenses
                   </p>
-                </>
-              )}
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Present Today</CardTitle>
-              <UserCheck className="h-4 w-4 text-success" />
-            </CardHeader>
-            <CardContent>
-              {isLoadingAtt ? <Skeleton className="h-8 w-20" /> : (
-                <>
-                  <div className="text-2xl font-bold text-success">{attendance?.presentCount || 0}</div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {attendance?.lateCount || 0} late · {attendance?.onLeaveCount || 0} on leave
-                  </p>
-                </>
-              )}
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">On Leave Today</CardTitle>
-              <CalendarOff className="h-4 w-4 text-orange-500" />
-            </CardHeader>
-            <CardContent>
-              {isLoadingAtt ? <Skeleton className="h-8 w-20" /> : (
-                <>
-                  <div className="text-2xl font-bold text-orange-500">{attendance?.onLeaveCount || 0}</div>
-                  <p className="text-xs text-muted-foreground mt-1">Team members on approved leave</p>
                 </>
               )}
             </CardContent>

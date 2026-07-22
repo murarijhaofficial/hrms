@@ -110,6 +110,10 @@ export async function runMigrations(): Promise<void> {
     "employees.target_achieved"
   );
   await run(
+    `ALTER TABLE employees ADD COLUMN IF NOT EXISTS target_assign REAL NOT NULL DEFAULT 0`,
+    "employees.target_assign"
+  );
+  await run(
     `ALTER TABLE employees ADD COLUMN IF NOT EXISTS net_take_home_salary REAL NOT NULL DEFAULT 0`,
     "employees.net_take_home_salary"
   );

@@ -67,6 +67,7 @@ function EditEmployeeDialog({
     emergencyContact: "", profilePhoto: "", branch: "",
     fatherName: "", motherName: "", spouseName: "", maritalStatus: "",
     numberOfChildren: "", childrenDetails: "",
+    incentives: "", targetAssign: "", targetAchieved: "",
   });
   const [error, setError] = useState<string | null>(null);
 
@@ -98,6 +99,9 @@ function EditEmployeeDialog({
             maritalStatus: (employee as any).maritalStatus ?? "",
             numberOfChildren: (employee as any).numberOfChildren ? String((employee as any).numberOfChildren) : "",
             childrenDetails: (employee as any).childrenDetails ?? "",
+        incentives: (employee as any).incentives != null ? String((employee as any).incentives) : "",
+        targetAssign: (employee as any).targetAssign != null ? String((employee as any).targetAssign) : "",
+        targetAchieved: (employee as any).targetAchieved != null ? String((employee as any).targetAchieved) : "",
       });
       setError(null);
     }
@@ -162,6 +166,9 @@ function EditEmployeeDialog({
       payload.designationId = form.designationId && form.designationId !== "none" ? Number(form.designationId) : null;
       payload.managerId = form.managerId && form.managerId !== "none" ? Number(form.managerId) : null;
       payload.branch = form.branch || null;
+      payload.incentives = form.incentives ? Number(form.incentives) : 0;
+      payload.targetAssign = form.targetAssign ? Number(form.targetAssign) : 0;
+      payload.targetAchieved = form.targetAchieved ? Number(form.targetAchieved) : 0;
     }
 
     updateMutation.mutate(
@@ -189,10 +196,11 @@ function EditEmployeeDialog({
         </DialogHeader>
         {error && <p className="text-sm text-destructive bg-destructive/10 rounded-md px-3 py-2">{error}</p>}
         <Tabs defaultValue="basic" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-4">
+          <TabsList className="grid w-full grid-cols-4 mb-4">
             <TabsTrigger value="basic">Basic Info</TabsTrigger>
             <TabsTrigger value="org">Org & Manager</TabsTrigger>
             <TabsTrigger value="finance">Finance & Docs</TabsTrigger>
+            {isAdmin && <TabsTrigger value="incentives">Incentives</TabsTrigger>}
           </TabsList>
 
           <TabsContent value="basic" className="space-y-4">
@@ -410,6 +418,52 @@ function EditEmployeeDialog({
               </div>
             </div>
           </TabsContent>
+
+          {isAdmin && (
+            <TabsContent value="incentives" className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Incentives (₹)</Label>
+                  <Input
+                    type="number" min="0"
+                    value={form.incentives}
+                    onChange={(e) => set("incentives", e.target.value)}
+                    placeholder="e.g. 5000"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Net Take Home Salary (₹)</Label>
+                  <Input
+                    type="number" min="0"
+                    value={(form as any).netTakeHomeSalary ?? ""}
+                    onChange={(e) => set("netTakeHomeSalary" as any, e.target.value)}
+                    placeholder="e.g. 25000"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Target Assign (₹)</Label>
+                  <Input
+                    type="number" min="0"
+                    value={form.targetAssign}
+                    onChange={(e) => set("targetAssign", e.target.value)}
+                    placeholder="e.g. 10000"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Target Achieved (₹)</Label>
+                  <Input
+                    type="number" min="0"
+                    value={form.targetAchieved}
+                    onChange={(e) => set("targetAchieved", e.target.value)}
+                    placeholder="e.g. 8000"
+                  />
+                  <p className="text-xs text-muted-foreground">Actual amount achieved. Only Admin/HR can edit.</p>
+                </div>
+              </div>
+            </TabsContent>
+          )}
         </Tabs>
         <DialogFooter className="pt-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
@@ -946,13 +1000,14 @@ export default function EmployeeProfile() {
         <TabsContent value="salary" className="mt-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Incentives & Target Assign</CardTitle>
+              <CardTitle className="text-lg">Incentives & Target</CardTitle>
               <CardDescription>Payroll metadata tied to performance and take-home pay.</CardDescription>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <InfoField icon={<Award className="h-4 w-4" />} label="Incentives" value={employee.incentives !== undefined && employee.incentives !== null ? `₹${Number(employee.incentives).toLocaleString()}` : "Not provided"} />
-              <InfoField icon={<Award className="h-4 w-4" />} label="Target Assign" value={employee.targetAchieved !== undefined && employee.targetAchieved !== null ? `₹${Number(employee.targetAchieved).toLocaleString()}` : "Not provided"} />
-              <InfoField icon={<Award className="h-4 w-4" />} label="Net Take Home Salary" value={employee.netTakeHomeSalary !== undefined && employee.netTakeHomeSalary !== null ? `₹${Number(employee.netTakeHomeSalary).toLocaleString()}` : "Not provided"} />
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <InfoField icon={<Award className="h-4 w-4" />} label="Incentives" value={(employee as any).incentives != null ? `₹${Number((employee as any).incentives).toLocaleString()}` : "Not provided"} />
+              <InfoField icon={<Award className="h-4 w-4" />} label="Target Assign" value={(employee as any).targetAssign != null ? `₹${Number((employee as any).targetAssign).toLocaleString()}` : "Not provided"} />
+              <InfoField icon={<Award className="h-4 w-4" />} label="Target Achieved" value={(employee as any).targetAchieved != null ? `₹${Number((employee as any).targetAchieved).toLocaleString()}` : "Not provided"} />
+              <InfoField icon={<Award className="h-4 w-4" />} label="Net Take Home Salary" value={(employee as any).netTakeHomeSalary != null ? `₹${Number((employee as any).netTakeHomeSalary).toLocaleString()}` : "Not provided"} />
             </CardContent>
           </Card>
         </TabsContent>

@@ -185,7 +185,7 @@ export default function AttendancePage() {
       setCheckoutCoords(null);
       setGpsStatus("idle");
       setEndData(prev => ({
-        employeeId: isEmployee && user?.employeeId ? user.employeeId.toString() : prev.employeeId,
+        employeeId: (isEmployee || isManager) && user?.employeeId ? user.employeeId.toString() : prev.employeeId,
         visits: "",
         km: "",
         leads: "",
@@ -210,7 +210,7 @@ export default function AttendancePage() {
   }, [isEndDialog, isEmployee, user?.employeeId]);
 
   useEffect(() => {
-    const empId = isEmployee && user?.employeeId ? user.employeeId : Number(endData.employeeId);
+    const empId = (isEmployee || isManager) && user?.employeeId ? user.employeeId : Number(endData.employeeId);
     if (!empId || !checkoutCoords) return;
 
     const todayStr = new Date().toISOString().split("T")[0];
@@ -248,14 +248,15 @@ export default function AttendancePage() {
       .map((record: any) => record.employeeId)
   );
 
+  // Check if the current user (employee OR manager) has already started their day
   const hasStartedToday =
-    isEmployee && user?.employeeId
+    user?.employeeId
       ? todayAttendanceIds.has(user.employeeId)
       : false;
 
-  // Check if EOD has already been submitted today (to prevent duplicate Day End)
+  // Check if EOD has already been submitted today (applies to employee AND manager)
   const hasEndedToday =
-    isEmployee && user?.employeeId
+    user?.employeeId
       ? ((attendanceList || []) as any[]).some(
           (r: any) => r.employeeId === user.employeeId && r.date === currentDate && r.eodSubmitted === true
         )
@@ -265,12 +266,18 @@ export default function AttendancePage() {
     (employee: any) => !todayAttendanceIds.has(employee.id)
   );
 
-  const canOpenDayStart = isEmployee ? !hasStartedToday : dayStartCandidates.length > 0;
+  // Employee/Manager: can start if haven't started yet
+  // Admin/HR: can start if there are still employees who haven't started
+  const canOpenDayStart = (isEmployee || isManager)
+    ? !hasStartedToday
+    : dayStartCandidates.length > 0;
 
   // Day End is only allowed if: Day Start has been done, and EOD hasn't been submitted yet
-  const canOpenDayEnd = isEmployee
+  // Applies to both employees AND managers (once per day rule)
+  // Admins/HR can always open the dialog to end day for others
+  const canOpenDayEnd = (isEmployee || isManager)
     ? hasStartedToday && !hasEndedToday
-    : true; // Non-employees (managers/admins) can always open the dialog
+    : true;
 
   const absentTodayRows = isCurrentMonth
     ? visibleEmployees
@@ -385,8 +392,8 @@ export default function AttendancePage() {
   };
 
   const handleEndDay = () => {
-    // For employees, use their own ID directly
-    const empId = isEmployee && user?.employeeId ? user.employeeId : Number(endData.employeeId);
+    // For employees and managers, use their own ID directly
+    const empId = (isEmployee || isManager) && user?.employeeId ? user.employeeId : Number(endData.employeeId);
     if (!empId) return;
     dayEndMutation.mutate({
       data: {
@@ -474,11 +481,11 @@ export default function AttendancePage() {
             <Clock className="h-4 w-4 mr-2" /> Day Start
           </Button>
           <Button variant="secondary" onClick={() => setIsEndDialog(true)} data-testid="button-day-end"
-            disabled={isEmployee && !canOpenDayEnd}
+            disabled={(isEmployee || isManager) && !canOpenDayEnd}
             title={
-              isEmployee && !hasStartedToday
+              (isEmployee || isManager) && !hasStartedToday
                 ? "You must start your day first"
-                : isEmployee && hasEndedToday
+                : (isEmployee || isManager) && hasEndedToday
                 ? "You have already submitted EOD for today"
                 : undefined
             }
@@ -1042,8 +1049,8 @@ export default function AttendancePage() {
             <DialogTitle>End of Day Report</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            {/* Employee selector — hidden for regular employees (auto-filled) */}
-            {!isEmployee && (
+            {/* Employee selector — hidden for employees and managers (auto-filled with own ID) */}
+            {!isEmployee && !isManager && (
               <div className="space-y-2">
                 <Label>Employee</Label>
                 <SearchableEmployeeSelect
@@ -1139,7 +1146,7 @@ export default function AttendancePage() {
             <Button variant="outline" onClick={() => setIsEndDialog(false)}>Cancel</Button>
             <Button
               onClick={handleEndDay}
-              disabled={dayEndMutation.isPending || (!isEmployee && !endData.employeeId)}
+              disabled={dayEndMutation.isPending || (!isEmployee && !isManager && !endData.employeeId)}
               data-testid="submit-day-end"
             >
               {dayEndMutation.isPending ? "Submitting..." : "Submit EOD"}

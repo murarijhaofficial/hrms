@@ -51,6 +51,7 @@ export const employeesTable = pgTable("employees", {
   numberOfChildren: integer("number_of_children"),
   childrenDetails: text("children_details"),
   incentives: real("incentives").notNull().default(0),
+  targetAssign: real("target_assign").notNull().default(0),
   targetAchieved: real("target_achieved").notNull().default(0),
   netTakeHomeSalary: real("net_take_home_salary").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

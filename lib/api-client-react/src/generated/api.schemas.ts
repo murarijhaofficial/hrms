@@ -72,6 +72,8 @@ export interface Employee {
   /** @nullable */
   incentives?: number | null;
   /** @nullable */
+  targetAssign?: number | null;
+  /** @nullable */
   targetAchieved?: number | null;
   /** @nullable */
   netTakeHomeSalary?: number | null;
@@ -131,6 +133,8 @@ export interface EmployeeInput {
   childrenDetails?: string | null;
   /** @nullable */
   incentives?: number | null;
+  /** @nullable */
+  targetAssign?: number | null;
   /** @nullable */
   targetAchieved?: number | null;
   /** @nullable */
@@ -194,6 +198,8 @@ export interface EmployeeUpdate {
   childrenDetails?: string | null;
   /** @nullable */
   incentives?: number | null;
+  /** @nullable */
+  targetAssign?: number | null;
   /** @nullable */
   targetAchieved?: number | null;
   /** @nullable */
