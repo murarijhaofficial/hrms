@@ -3,7 +3,7 @@ import { format } from "date-fns";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Plus, Clock, CheckCircle, Map, MapPin, Camera, Loader2,
-  AlertTriangle, XCircle, Eye, Building2
+  AlertTriangle, XCircle, Eye, Building2, LogOut
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -685,6 +685,8 @@ export default function VisitsPage() {
   const { data: vendors } = useListVendors();
   const { data: employees } = useListEmployees();
 
+  const [checkingOut, setCheckingOut] = useState<number | null>(null);
+
   const createVisit = useCreateVisit({
     mutation: {
       onSuccess: () => {
@@ -723,6 +725,27 @@ export default function VisitsPage() {
       onError: (err: any) => toast({ title: "Failed to update vendor", description: String(err), variant: "destructive" })
     }
   });
+
+  const handleCheckOut = async (visitId: number) => {
+    setCheckingOut(visitId);
+    try {
+      const res = await fetch(`/api/visits/${visitId}/checkout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || "Checkout failed");
+      }
+      toast({ title: "Check-out successful" });
+      queryClient.invalidateQueries({ queryKey: getListVisitsQueryKey() });
+      queryClient.invalidateQueries({ queryKey: getGetVisitSummaryQueryKey() });
+    } catch (err: any) {
+      toast({ title: "Check-out failed", description: err.message, variant: "destructive" });
+    } finally {
+      setCheckingOut(null);
+    }
+  };
 
   const handleLogVisit = (data: any) => {
     createVisit.mutate({ data });
@@ -858,7 +881,8 @@ export default function VisitsPage() {
                     <TableHead>Code</TableHead>
                     <TableHead>Vendor</TableHead>
                     <TableHead>Date</TableHead>
-                    <TableHead>Time</TableHead>
+                    <TableHead>In Time</TableHead>
+                    <TableHead>Out Time</TableHead>
                     <TableHead>Distance</TableHead>
                     <TableHead>Order Value</TableHead>
                     <TableHead>Status</TableHead>
@@ -874,6 +898,11 @@ export default function VisitsPage() {
                       <TableCell>{visit.vendorName || visit.vendorId}</TableCell>
                       <TableCell>{visit.visitDate ? format(new Date(visit.visitDate), "dd MMM yyyy") : ""}</TableCell>
                       <TableCell>{visit.visitTime || (visit.checkInTime ? format(new Date(visit.checkInTime), "h:mm a") : "-")}</TableCell>
+                      <TableCell>
+                        {visit.checkOutTime
+                          ? format(new Date(visit.checkOutTime), "h:mm a")
+                          : <span className="text-xs text-muted-foreground">-</span>}
+                      </TableCell>
                       <TableCell>{visit.distance != null ? fmtDistance(visit.distance) : "-"}</TableCell>
                       <TableCell>₹{visit.orderValue || 0}</TableCell>
                       <TableCell>{visitStatusBadge(visit)}</TableCell>
@@ -883,14 +912,35 @@ export default function VisitsPage() {
                           : <span className="text-xs text-muted-foreground">-</span>}
                       </TableCell>
                       <TableCell>
-                        <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); setSelectedVisit(visit); }}>
-                          <Eye className="h-4 w-4" />
-                        </Button>
+                        <div className="flex items-center gap-1">
+                          <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); setSelectedVisit(visit); }}>
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          {visit.checkInTime && !visit.checkOutTime && userIsElevated && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="text-xs h-7 px-2"
+                              disabled={checkingOut === visit.id}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCheckOut(visit.id);
+                              }}
+                            >
+                              {checkingOut === visit.id ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <LogOut className="h-3 w-3 mr-1" />
+                              )}
+                              Check Out
+                            </Button>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   )) : (
                     <TableRow>
-                      <TableCell colSpan={10} className="text-center text-muted-foreground py-8">No visits found for this date</TableCell>
+                      <TableCell colSpan={11} className="text-center text-muted-foreground py-8">No visits found for this date</TableCell>
                     </TableRow>
                   )}
                 </TableBody>

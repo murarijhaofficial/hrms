@@ -1,12 +1,11 @@
-# Fixes Implementation
+# Auto Check-Out (Out Time) for Vendor Visits
 
-## Completed Steps
-- [x] Fix 1 & 2: visits.tsx - Fixed broken import `SearchableEmployeeSelect` from `@/`
-- [x] Fix 3: auth.ts - Fixed JWT token `userId` using `user.userId` (string UUID) instead of `user.id` (DB numeric ID)
-- [x] Fix 5: api-zod - Added missing `aadharNumber` field to `UpdateEmployeeBody` schema
+## Steps:
+- [x] 1. DB Schema - Add `check_out_time` column to visitsTable
+- [x] 2. Migration - Add `check_out_time` column migration
+- [x] 3. API Route - Add `POST /visits/:id/checkout` endpoint in vendors.ts and update GET routes to include checkOutTime
+- [ ] 4. OpenAPI Spec - Add checkout endpoint definition
+- [ ] 5. Backend zod schemas - Add CheckoutVisit schemas
+- [x] 6. Frontend - Add check-out logic and "Out Time" column in visits.tsx
+- [x] Ran migration to add `check_out_time` column to the visits table in the actual database
 
-## Pending Steps
-- [ ] Run `pnpm build` to verify TypeScript compilation
-
-## Notes
-- **Fix 4 (payroll.ts SQL injection)**: Skipped as Drizzle ORM's `sql` template literal automatically parameterizes variables — the `${month}` is bound as a parameter, not interpolated directly, so there's no SQL injection risk.

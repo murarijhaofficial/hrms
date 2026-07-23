@@ -23,6 +23,7 @@ export const visitsTable = pgTable("visits", {
   visitDate: text("visit_date").notNull(),
   visitTime: text("visit_time"),
   checkInTime: timestamp("check_in_time", { withTimezone: true }),
+  checkOutTime: timestamp("check_out_time", { withTimezone: true }),
   selfieUrl: text("selfie_url"),
   shopPhoto: text("shop_photo"),
   // Employee live GPS

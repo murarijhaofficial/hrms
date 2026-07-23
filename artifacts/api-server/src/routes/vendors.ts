@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, and, sql, ilike } from "drizzle-orm";
+import { z } from "zod";
 import { db, vendorsTable, visitsTable, employeesTable, attendanceTable } from "@workspace/db";
 import {
   ListVendorsQueryParams,
@@ -51,6 +52,7 @@ function fmtVisit(
     employeeName: v.employeeName ?? null,
     employeeCode: v.employeeCode ?? null,
     checkInTime: v.checkInTime?.toISOString() ?? null,
+    checkOutTime: v.checkOutTime?.toISOString() ?? null,
     createdAt: v.createdAt.toISOString(),
     isValid: v.status === "Valid",
   };
@@ -167,6 +169,7 @@ router.get("/visits", protect, async (req, res): Promise<void> => {
     visitDate: visitsTable.visitDate,
     visitTime: visitsTable.visitTime,
     checkInTime: visitsTable.checkInTime,
+    checkOutTime: visitsTable.checkOutTime,
     selfieUrl: visitsTable.selfieUrl,
     shopPhoto: visitsTable.shopPhoto,
     employeeLat: visitsTable.employeeLat,
@@ -372,6 +375,7 @@ router.get("/visits/:id", protect, async (req, res): Promise<void> => {
     visitDate: visitsTable.visitDate,
     visitTime: visitsTable.visitTime,
     checkInTime: visitsTable.checkInTime,
+    checkOutTime: visitsTable.checkOutTime,
     selfieUrl: visitsTable.selfieUrl,
     shopPhoto: visitsTable.shopPhoto,
     employeeLat: visitsTable.employeeLat,
@@ -405,6 +409,94 @@ router.get("/visits/:id", protect, async (req, res): Promise<void> => {
     res.status(403).json({ error: "Access Denied" });
     return;
   }
+
+  res.json(fmtVisit(row as any));
+});
+
+// ── Visit Check-Out ───────────────────────────────────────────────────────────
+const CheckoutVisitBody = z.object({
+  employeeLat: z.number().optional(),
+  employeeLng: z.number().optional(),
+  remarks: z.string().optional(),
+});
+
+router.post("/visits/:id/checkout", protect, async (req, res): Promise<void> => {
+  const params = GetVisitParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const parsed = CheckoutVisitBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  // Fetch existing visit
+  const [existing] = await db.select().from(visitsTable).where(eq(visitsTable.id, params.data.id));
+  if (!existing) {
+    res.status(404).json({ error: "Visit not found" });
+    return;
+  }
+
+  // Employees can only check out their own visits
+  if (!isElevated(req.user!.role) && req.user!.employeeId !== existing.employeeId) {
+    res.status(403).json({ error: "Access Denied" });
+    return;
+  }
+
+  // Already checked out?
+  if (existing.checkOutTime) {
+    res.status(400).json({ error: "Visit already checked out" });
+    return;
+  }
+
+  const now = new Date();
+  const [updated] = await db.update(visitsTable)
+    .set({
+      checkOutTime: now,
+      remarks: parsed.data.remarks ?? existing.remarks,
+      meetingNotes: existing.meetingNotes // preserve
+    })
+    .where(eq(visitsTable.id, params.data.id))
+    .returning();
+
+  // Fetch joined data for response
+  const [row] = await db.select({
+    id: visitsTable.id,
+    employeeId: visitsTable.employeeId,
+    employeeCode: employeesTable.employeeId,
+    employeeName: sql<string>`${employeesTable.firstName} || ' ' || ${employeesTable.lastName}`,
+    vendorId: visitsTable.vendorId,
+    vendorCode: vendorsTable.vendorCode,
+    vendorName: vendorsTable.name,
+    visitDate: visitsTable.visitDate,
+    visitTime: visitsTable.visitTime,
+    checkInTime: visitsTable.checkInTime,
+    checkOutTime: visitsTable.checkOutTime,
+    selfieUrl: visitsTable.selfieUrl,
+    shopPhoto: visitsTable.shopPhoto,
+    employeeLat: visitsTable.employeeLat,
+    employeeLng: visitsTable.employeeLng,
+    vendorLat: visitsTable.vendorLat,
+    vendorLng: visitsTable.vendorLng,
+    distance: visitsTable.distance,
+    lat: visitsTable.lat,
+    lng: visitsTable.lng,
+    remarks: visitsTable.remarks,
+    meetingNotes: visitsTable.meetingNotes,
+    orderValue: visitsTable.orderValue,
+    nextFollowUp: visitsTable.nextFollowUp,
+    visitStatus: visitsTable.visitStatus,
+    status: visitsTable.status,
+    invalidReason: visitsTable.invalidReason,
+    createdAt: visitsTable.createdAt,
+  })
+    .from(visitsTable)
+    .leftJoin(employeesTable, eq(visitsTable.employeeId, employeesTable.id))
+    .leftJoin(vendorsTable, eq(visitsTable.vendorId, vendorsTable.id))
+    .where(eq(visitsTable.id, params.data.id));
 
   res.json(fmtVisit(row as any));
 });

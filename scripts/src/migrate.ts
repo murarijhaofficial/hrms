@@ -456,6 +456,7 @@ async function main() {
   await run(`ALTER TABLE visits ADD COLUMN IF NOT EXISTS vendor_lng DOUBLE PRECISION`, "visits.vendor_lng");
   await run(`ALTER TABLE visits ADD COLUMN IF NOT EXISTS distance DOUBLE PRECISION`, "visits.distance");
   await run(`ALTER TABLE visits ADD COLUMN IF NOT EXISTS visit_status TEXT NOT NULL DEFAULT 'Completed'`, "visits.visit_status");
+  await run(`ALTER TABLE visits ADD COLUMN IF NOT EXISTS check_out_time TIMESTAMPTZ`, "visits.check_out_time");
 
   // ── office_locations ──────────────────────────────────────────────────────
   await run(`
