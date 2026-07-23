@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 
 export const vendorsTable = pgTable("vendors", {
   id: serial("id").primaryKey(),
+  vendorCode: text("vendor_code"),
   name: text("name").notNull(),
   contactPerson: text("contact_person"),
   mobile: text("mobile"),
@@ -20,14 +21,25 @@ export const visitsTable = pgTable("visits", {
   employeeId: integer("employee_id").notNull(),
   vendorId: integer("vendor_id").notNull(),
   visitDate: text("visit_date").notNull(),
+  visitTime: text("visit_time"),
   checkInTime: timestamp("check_in_time", { withTimezone: true }),
   selfieUrl: text("selfie_url"),
+  shopPhoto: text("shop_photo"),
+  // Employee live GPS
+  employeeLat: real("employee_lat"),
+  employeeLng: real("employee_lng"),
+  // Vendor GPS (snapshot at time of visit)
+  vendorLat: real("vendor_lat"),
+  vendorLng: real("vendor_lng"),
+  // Computed distance in metres
+  distance: real("distance"),
   lat: real("lat"),
   lng: real("lng"),
   remarks: text("remarks"),
   meetingNotes: text("meeting_notes"),
   orderValue: real("order_value"),
   nextFollowUp: text("next_follow_up"),
+  visitStatus: text("visit_status").notNull().default("Completed"),
   status: text("status").notNull().default("Valid"),
   invalidReason: text("invalid_reason"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

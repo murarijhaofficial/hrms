@@ -442,6 +442,8 @@ export interface ExpenseInput {
 
 export interface Vendor {
   id: number;
+  /** @nullable */
+  vendorCode?: string | null;
   name: string;
   /** @nullable */
   contactPerson?: string | null;
@@ -467,6 +469,8 @@ export interface Vendor {
 export interface VendorInput {
   name: string;
   /** @nullable */
+  vendorCode?: string | null;
+  /** @nullable */
   contactPerson?: string | null;
   /** @nullable */
   mobile?: string | null;
@@ -485,6 +489,8 @@ export interface VendorInput {
 export interface VendorUpdate {
   /** @nullable */
   name?: string | null;
+  /** @nullable */
+  vendorCode?: string | null;
   /** @nullable */
   contactPerson?: string | null;
   /** @nullable */
@@ -505,15 +511,33 @@ export interface Visit {
   id: number;
   employeeId: number;
   /** @nullable */
+  employeeCode?: string | null;
+  /** @nullable */
   employeeName?: string | null;
   vendorId: number;
+  /** @nullable */
+  vendorCode?: string | null;
   /** @nullable */
   vendorName?: string | null;
   visitDate: string;
   /** @nullable */
+  visitTime?: string | null;
+  /** @nullable */
   checkInTime?: string | null;
   /** @nullable */
   selfieUrl?: string | null;
+  /** @nullable */
+  shopPhoto?: string | null;
+  /** @nullable */
+  employeeLat?: number | null;
+  /** @nullable */
+  employeeLng?: number | null;
+  /** @nullable */
+  vendorLat?: number | null;
+  /** @nullable */
+  vendorLng?: number | null;
+  /** @nullable */
+  distance?: number | null;
   /** @nullable */
   lat?: number | null;
   /** @nullable */
@@ -526,16 +550,23 @@ export interface Visit {
   orderValue?: number | null;
   /** @nullable */
   nextFollowUp?: string | null;
+  /** @nullable */
+  visitStatus?: string | null;
   status: string;
+  isValid?: boolean;
   /** @nullable */
   invalidReason?: string | null;
   createdAt?: string;
 }
 
 export interface VisitInput {
-  employeeId: number;
+  employeeId?: number;
   vendorId: number;
-  selfieUrl: string;
+  /** @nullable */
+  selfieUrl?: string | null;
+  shopPhoto: string;
+  employeeLat: number;
+  employeeLng: number;
   /** @nullable */
   lat?: number | null;
   /** @nullable */

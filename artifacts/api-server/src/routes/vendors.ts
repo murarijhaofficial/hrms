@@ -16,17 +16,47 @@ import { protect, authorize } from "../middlewares/auth.js";
 
 const router: IRouter = Router();
 
-function fmtVisit(v: typeof visitsTable.$inferSelect & { vendorName?: string | null; employeeName?: string | null }) {
+// ── Haversine helper ──────────────────────────────────────────────────────────
+function haversineDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371000;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+// ── RBAC helpers ──────────────────────────────────────────────────────────────
+const ELEVATED_ROLES = ["SUPER_ADMIN", "ADMIN", "HR", "MANAGER", "TEAM_LEADER"] as const;
+type ElevatedRole = (typeof ELEVATED_ROLES)[number];
+
+function isElevated(role: string): role is ElevatedRole {
+  return (ELEVATED_ROLES as readonly string[]).includes(role);
+}
+
+function fmtVisit(
+  v: typeof visitsTable.$inferSelect & {
+    vendorName?: string | null;
+    vendorCode?: string | null;
+    employeeName?: string | null;
+    employeeCode?: string | null;
+  }
+) {
   return {
     ...v,
     vendorName: v.vendorName ?? null,
+    vendorCode: v.vendorCode ?? null,
     employeeName: v.employeeName ?? null,
+    employeeCode: v.employeeCode ?? null,
     checkInTime: v.checkInTime?.toISOString() ?? null,
     createdAt: v.createdAt.toISOString(),
+    isValid: v.status === "Valid",
   };
 }
 
-// ── Vendors ───────────────────────────────────────────
+// ── Vendors ───────────────────────────────────────────────────────────────────
 router.get("/vendors", protect, async (req, res): Promise<void> => {
   const query = ListVendorsQueryParams.safeParse(req.query);
   if (!query.success) {
@@ -62,6 +92,7 @@ router.post("/vendors", protect, authorize("SUPER_ADMIN", "ADMIN", "HR"), async 
   }
   const [vendor] = await db.insert(vendorsTable).values({
     name: parsed.data.name,
+    vendorCode: parsed.data.vendorCode ?? undefined,
     contactPerson: parsed.data.contactPerson ?? undefined,
     mobile: parsed.data.mobile ?? undefined,
     email: parsed.data.email ?? undefined,
@@ -110,7 +141,7 @@ router.patch("/vendors/:id", protect, authorize("SUPER_ADMIN", "ADMIN", "HR"), a
   res.json({ ...vendor, visitCount: 0, lastVisit: null, createdAt: vendor.createdAt.toISOString() });
 });
 
-// ── Visits ────────────────────────────────────────────
+// ── Visits ────────────────────────────────────────────────────────────────────
 router.get("/visits", protect, async (req, res): Promise<void> => {
   const query = ListVisitsQueryParams.safeParse(req.query);
   if (!query.success) {
@@ -119,21 +150,37 @@ router.get("/visits", protect, async (req, res): Promise<void> => {
   }
   const { employeeId, vendorId, date, status } = query.data;
 
+  // Employees can only see their own visits
+  let resolvedEmployeeId = employeeId;
+  if (!isElevated(req.user!.role) && req.user!.employeeId) {
+    resolvedEmployeeId = req.user!.employeeId;
+  }
+
   const rows = await db.select({
     id: visitsTable.id,
     employeeId: visitsTable.employeeId,
+    employeeCode: employeesTable.employeeId,
     employeeName: sql<string>`${employeesTable.firstName} || ' ' || ${employeesTable.lastName}`,
     vendorId: visitsTable.vendorId,
+    vendorCode: vendorsTable.vendorCode,
     vendorName: vendorsTable.name,
     visitDate: visitsTable.visitDate,
+    visitTime: visitsTable.visitTime,
     checkInTime: visitsTable.checkInTime,
     selfieUrl: visitsTable.selfieUrl,
+    shopPhoto: visitsTable.shopPhoto,
+    employeeLat: visitsTable.employeeLat,
+    employeeLng: visitsTable.employeeLng,
+    vendorLat: visitsTable.vendorLat,
+    vendorLng: visitsTable.vendorLng,
+    distance: visitsTable.distance,
     lat: visitsTable.lat,
     lng: visitsTable.lng,
     remarks: visitsTable.remarks,
     meetingNotes: visitsTable.meetingNotes,
     orderValue: visitsTable.orderValue,
     nextFollowUp: visitsTable.nextFollowUp,
+    visitStatus: visitsTable.visitStatus,
     status: visitsTable.status,
     invalidReason: visitsTable.invalidReason,
     createdAt: visitsTable.createdAt,
@@ -143,7 +190,7 @@ router.get("/visits", protect, async (req, res): Promise<void> => {
     .leftJoin(vendorsTable, eq(visitsTable.vendorId, vendorsTable.id))
     .where(
       and(
-        employeeId != null ? eq(visitsTable.employeeId, employeeId) : undefined,
+        resolvedEmployeeId != null ? eq(visitsTable.employeeId, resolvedEmployeeId) : undefined,
         vendorId != null ? eq(visitsTable.vendorId, vendorId) : undefined,
         date != null ? eq(visitsTable.visitDate, date) : undefined,
         status != null ? eq(visitsTable.status, status) : undefined
@@ -151,7 +198,7 @@ router.get("/visits", protect, async (req, res): Promise<void> => {
     )
     .orderBy(visitsTable.createdAt);
 
-  res.json(rows.map(fmtVisit));
+  res.json(rows.map((r) => fmtVisit(r as any)));
 });
 
 router.post("/visits", protect, async (req, res): Promise<void> => {
@@ -161,46 +208,112 @@ router.post("/visits", protect, async (req, res): Promise<void> => {
     return;
   }
 
-  const today = new Date().toISOString().split("T")[0];
-
-  // Validate GPS against vendor radius
-  let visitStatus = "Valid";
-  let invalidReason = null;
-  if (parsed.data.lat && parsed.data.lng) {
-    const [vendor] = await db.select().from(vendorsTable).where(eq(vendorsTable.id, parsed.data.vendorId));
-    if (vendor && vendor.lat && vendor.lng && vendor.radius) {
-      const R = 6371000;
-      const dLat = (vendor.lat - parsed.data.lat) * Math.PI / 180;
-      const dLng = (vendor.lng - parsed.data.lng) * Math.PI / 180;
-      const a = Math.sin(dLat / 2) ** 2 + Math.cos(parsed.data.lat * Math.PI / 180) * Math.cos(vendor.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
-      const dist = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      if (dist > vendor.radius) {
-        visitStatus = "Invalid";
-        invalidReason = `Outside allowed radius of ${vendor.radius}m (distance: ${Math.round(dist)}m)`;
-      }
+  // ── 1. Resolve employee ID based on role ──────────────────────────────────
+  let resolvedEmployeeId: number;
+  if (isElevated(req.user!.role)) {
+    // Manager/HR/Admin must provide employeeId
+    if (!parsed.data.employeeId) {
+      res.status(400).json({ error: "employeeId is required for Manager/HR/Admin." });
+      return;
     }
+    resolvedEmployeeId = parsed.data.employeeId;
   } else {
-    visitStatus = "Invalid";
-    invalidReason = "GPS location not provided";
+    // Employees always use their own identity — ignore any provided employeeId
+    if (!req.user!.employeeId) {
+      res.status(400).json({ error: "Your account is not linked to an employee record." });
+      return;
+    }
+    resolvedEmployeeId = req.user!.employeeId;
   }
 
+  // ── 2. Shop photo is mandatory ────────────────────────────────────────────
+  if (!parsed.data.shopPhoto || parsed.data.shopPhoto.trim() === "") {
+    res.status(400).json({ error: "Shop photo is mandatory. Please capture a live photo of the vendor's shop." });
+    return;
+  }
+
+  // ── 3. Employee GPS is mandatory ──────────────────────────────────────────
+  if (parsed.data.employeeLat == null || parsed.data.employeeLng == null) {
+    res.status(400).json({ error: "Employee GPS location is required to log a visit." });
+    return;
+  }
+
+  // ── 4. Fetch vendor and its coordinates ───────────────────────────────────
+  const [vendor] = await db.select().from(vendorsTable).where(eq(vendorsTable.id, parsed.data.vendorId));
+  if (!vendor) {
+    res.status(404).json({ error: "Vendor not found." });
+    return;
+  }
+
+  const vendorLat = vendor.lat ?? null;
+  const vendorLng = vendor.lng ?? null;
+  const vendorRadius = vendor.radius ?? 50;
+
+  // ── 5. Geo-fencing validation ─────────────────────────────────────────────
+  let distanceMetres: number | null = null;
+  let visitStatus = "Completed";
+  let geoStatus = "Valid";
+  let invalidReason: string | null = null;
+
+  if (vendorLat != null && vendorLng != null) {
+    distanceMetres = haversineDistance(
+      parsed.data.employeeLat,
+      parsed.data.employeeLng,
+      vendorLat,
+      vendorLng
+    );
+
+    if (distanceMetres <= vendorRadius) {
+      visitStatus = "Inside Range";
+      geoStatus = "Valid";
+    } else {
+      visitStatus = "Outside Range";
+      geoStatus = "Invalid";
+      invalidReason = `Outside allowed radius of ${vendorRadius}m (distance: ${Math.round(distanceMetres)}m)`;
+      // Block submission if vendor has geo-fencing enabled (lat/lng configured)
+      res.status(403).json({
+        error: `You are not at the vendor location. Distance: ${Math.round(distanceMetres)}m, allowed radius: ${vendorRadius}m.`,
+        distance: Math.round(distanceMetres),
+        allowedRadius: vendorRadius,
+        visitStatus: "Outside Range",
+      });
+      return;
+    }
+  } else {
+    // Vendor has no GPS configured — mark as Completed but note no geo check
+    visitStatus = "Completed";
+    geoStatus = "Valid";
+  }
+
+  const today = new Date().toISOString().split("T")[0]!;
+  const now = new Date();
+  const visitTime = now.toTimeString().slice(0, 5); // "HH:MM"
+
   const [visit] = await db.insert(visitsTable).values({
-    employeeId: parsed.data.employeeId,
+    employeeId: resolvedEmployeeId,
     vendorId: parsed.data.vendorId,
     visitDate: today,
-    checkInTime: new Date(),
-    selfieUrl: parsed.data.selfieUrl,
-    lat: parsed.data.lat ?? undefined,
-    lng: parsed.data.lng ?? undefined,
+    visitTime,
+    checkInTime: now,
+    selfieUrl: parsed.data.selfieUrl ?? undefined,
+    shopPhoto: parsed.data.shopPhoto,
+    employeeLat: parsed.data.employeeLat,
+    employeeLng: parsed.data.employeeLng,
+    vendorLat: vendorLat ?? undefined,
+    vendorLng: vendorLng ?? undefined,
+    distance: distanceMetres ?? undefined,
+    lat: parsed.data.employeeLat,
+    lng: parsed.data.employeeLng,
     remarks: parsed.data.remarks ?? undefined,
     meetingNotes: parsed.data.meetingNotes ?? undefined,
     orderValue: parsed.data.orderValue ?? undefined,
     nextFollowUp: parsed.data.nextFollowUp ?? undefined,
-    status: visitStatus,
+    visitStatus,
+    status: geoStatus,
     invalidReason: invalidReason ?? undefined,
   }).returning();
 
-  res.status(201).json(fmtVisit({ ...visit, vendorName: null, employeeName: null }));
+  res.status(201).json(fmtVisit({ ...visit, vendorName: vendor.name, vendorCode: vendor.vendorCode, employeeName: null, employeeCode: null }));
 });
 
 router.get("/visits/summary", protect, async (req, res): Promise<void> => {
@@ -247,12 +360,53 @@ router.get("/visits/:id", protect, async (req, res): Promise<void> => {
     res.status(400).json({ error: params.error.message });
     return;
   }
-  const [visit] = await db.select().from(visitsTable).where(eq(visitsTable.id, params.data.id));
-  if (!visit) {
+
+  const [row] = await db.select({
+    id: visitsTable.id,
+    employeeId: visitsTable.employeeId,
+    employeeCode: employeesTable.employeeId,
+    employeeName: sql<string>`${employeesTable.firstName} || ' ' || ${employeesTable.lastName}`,
+    vendorId: visitsTable.vendorId,
+    vendorCode: vendorsTable.vendorCode,
+    vendorName: vendorsTable.name,
+    visitDate: visitsTable.visitDate,
+    visitTime: visitsTable.visitTime,
+    checkInTime: visitsTable.checkInTime,
+    selfieUrl: visitsTable.selfieUrl,
+    shopPhoto: visitsTable.shopPhoto,
+    employeeLat: visitsTable.employeeLat,
+    employeeLng: visitsTable.employeeLng,
+    vendorLat: visitsTable.vendorLat,
+    vendorLng: visitsTable.vendorLng,
+    distance: visitsTable.distance,
+    lat: visitsTable.lat,
+    lng: visitsTable.lng,
+    remarks: visitsTable.remarks,
+    meetingNotes: visitsTable.meetingNotes,
+    orderValue: visitsTable.orderValue,
+    nextFollowUp: visitsTable.nextFollowUp,
+    visitStatus: visitsTable.visitStatus,
+    status: visitsTable.status,
+    invalidReason: visitsTable.invalidReason,
+    createdAt: visitsTable.createdAt,
+  })
+    .from(visitsTable)
+    .leftJoin(employeesTable, eq(visitsTable.employeeId, employeesTable.id))
+    .leftJoin(vendorsTable, eq(visitsTable.vendorId, vendorsTable.id))
+    .where(eq(visitsTable.id, params.data.id));
+
+  if (!row) {
     res.status(404).json({ error: "Visit not found" });
     return;
   }
-  res.json(fmtVisit({ ...visit, vendorName: null, employeeName: null }));
+
+  // Employees can only see their own visit
+  if (!isElevated(req.user!.role) && req.user!.employeeId !== row.employeeId) {
+    res.status(403).json({ error: "Access Denied" });
+    return;
+  }
+
+  res.json(fmtVisit(row as any));
 });
 
 export default router;

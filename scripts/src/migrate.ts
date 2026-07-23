@@ -410,6 +410,7 @@ async function main() {
   await run(`
     CREATE TABLE IF NOT EXISTS vendors (
       id             SERIAL PRIMARY KEY,
+      vendor_code    TEXT,
       name           TEXT NOT NULL,
       contact_person TEXT,
       mobile         TEXT,
@@ -421,6 +422,9 @@ async function main() {
       created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `, "vendors table");
+
+  // Add vendor_code column if missing
+  await run(`ALTER TABLE vendors ADD COLUMN IF NOT EXISTS vendor_code TEXT`, "vendors.vendor_code");
 
   // ── visits ────────────────────────────────────────────────────────────────
   await run(`
@@ -442,6 +446,16 @@ async function main() {
       created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `, "visits table");
+
+  // Add missing columns to visits (for log visit module enhancements)
+  await run(`ALTER TABLE visits ADD COLUMN IF NOT EXISTS visit_time TEXT`, "visits.visit_time");
+  await run(`ALTER TABLE visits ADD COLUMN IF NOT EXISTS shop_photo TEXT`, "visits.shop_photo");
+  await run(`ALTER TABLE visits ADD COLUMN IF NOT EXISTS employee_lat DOUBLE PRECISION`, "visits.employee_lat");
+  await run(`ALTER TABLE visits ADD COLUMN IF NOT EXISTS employee_lng DOUBLE PRECISION`, "visits.employee_lng");
+  await run(`ALTER TABLE visits ADD COLUMN IF NOT EXISTS vendor_lat DOUBLE PRECISION`, "visits.vendor_lat");
+  await run(`ALTER TABLE visits ADD COLUMN IF NOT EXISTS vendor_lng DOUBLE PRECISION`, "visits.vendor_lng");
+  await run(`ALTER TABLE visits ADD COLUMN IF NOT EXISTS distance DOUBLE PRECISION`, "visits.distance");
+  await run(`ALTER TABLE visits ADD COLUMN IF NOT EXISTS visit_status TEXT NOT NULL DEFAULT 'Completed'`, "visits.visit_status");
 
   // ── office_locations ──────────────────────────────────────────────────────
   await run(`

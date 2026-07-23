@@ -83,7 +83,7 @@ const ALL_NAV = [
     name: "Vendor Visits",
     href: "/visits",
     icon: BriefcaseBusiness,
-    visibleTo: ["SUPER_ADMIN", "ADMIN", "MANAGER", "TEAM_LEADER"] as Role[],
+    // All roles can log visits; employees log for themselves, managers for team
   },
   {
     name: "Time Off",

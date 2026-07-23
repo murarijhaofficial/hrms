@@ -78,10 +78,11 @@ const ROUTE_PERMISSIONS: Array<{ pattern: RegExp; allowed: Role[] }> = [
     pattern: /^\/field-tracking$/,
     allowed: ["SUPER_ADMIN", "ADMIN", "MANAGER", "TEAM_LEADER"],
   },
-  // Vendor visits
+  // Vendor visits — all authenticated roles can log visits
+  // employees see only their own; managers can log on behalf of team
   {
     pattern: /^\/visits$/,
-    allowed: ["SUPER_ADMIN", "ADMIN", "MANAGER", "TEAM_LEADER"],
+    allowed: ["SUPER_ADMIN", "ADMIN", "HR", "MANAGER", "TEAM_LEADER", "EMPLOYEE", "INTERN"],
   },
   // Payroll
   {

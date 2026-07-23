@@ -161,6 +161,58 @@ export async function runMigrations(): Promise<void> {
   await run(`ALTER TABLE salary_structures ADD COLUMN IF NOT EXISTS employee_pf REAL NOT NULL DEFAULT 0`, "salary_structures.employee_pf");
   await run(`ALTER TABLE salary_structures ADD COLUMN IF NOT EXISTS employer_pf REAL NOT NULL DEFAULT 0`, "salary_structures.employer_pf");
 
+  // ── vendors table enhancements ────────────────────────────────────────────────
+  await run(
+    `ALTER TABLE vendors ADD COLUMN IF NOT EXISTS vendor_code TEXT`,
+    "vendors.vendor_code"
+  );
+  await run(
+    `ALTER TABLE vendors ADD COLUMN IF NOT EXISTS lat REAL`,
+    "vendors.lat"
+  );
+  await run(
+    `ALTER TABLE vendors ADD COLUMN IF NOT EXISTS lng REAL`,
+    "vendors.lng"
+  );
+  await run(
+    `ALTER TABLE vendors ADD COLUMN IF NOT EXISTS radius INTEGER NOT NULL DEFAULT 50`,
+    "vendors.radius"
+  );
+
+  // ── visits table enhancements ─────────────────────────────────────────────────
+  await run(
+    `ALTER TABLE visits ADD COLUMN IF NOT EXISTS visit_time TEXT`,
+    "visits.visit_time"
+  );
+  await run(
+    `ALTER TABLE visits ADD COLUMN IF NOT EXISTS shop_photo TEXT`,
+    "visits.shop_photo"
+  );
+  await run(
+    `ALTER TABLE visits ADD COLUMN IF NOT EXISTS employee_lat REAL`,
+    "visits.employee_lat"
+  );
+  await run(
+    `ALTER TABLE visits ADD COLUMN IF NOT EXISTS employee_lng REAL`,
+    "visits.employee_lng"
+  );
+  await run(
+    `ALTER TABLE visits ADD COLUMN IF NOT EXISTS vendor_lat REAL`,
+    "visits.vendor_lat"
+  );
+  await run(
+    `ALTER TABLE visits ADD COLUMN IF NOT EXISTS vendor_lng REAL`,
+    "visits.vendor_lng"
+  );
+  await run(
+    `ALTER TABLE visits ADD COLUMN IF NOT EXISTS distance REAL`,
+    "visits.distance"
+  );
+  await run(
+    `ALTER TABLE visits ADD COLUMN IF NOT EXISTS visit_status TEXT NOT NULL DEFAULT 'Completed'`,
+    "visits.visit_status"
+  );
+
   // ── Clean duplicate attendance records & add unique constraint ─────────────
   await run(
     `DELETE FROM attendance a USING attendance b WHERE a.id > b.id AND a.employee_id = b.employee_id AND a.date = b.date`,

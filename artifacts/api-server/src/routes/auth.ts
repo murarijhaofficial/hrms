@@ -137,7 +137,7 @@ router.post("/auth/login", async (req, res): Promise<void> => {
     // Sign token — carries id + role (same as hrms-backend)
     const token = signToken({
       id: user.id,
-      userId: user.id,
+      userId: user.userId,
       employeeId: user.employeeId,
       email: user.email,
       role: user.role as UserRole,
