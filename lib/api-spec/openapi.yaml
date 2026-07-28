@@ -1605,29 +1605,44 @@ components:
       properties:
         id: { type: integer }
         employeeId: { type: integer }
+        employeeCode: { type: ["string", "null"] }
         employeeName: { type: ["string", "null"] }
         vendorId: { type: integer }
+        vendorCode: { type: ["string", "null"] }
         vendorName: { type: ["string", "null"] }
         visitDate: { type: string }
+        visitTime: { type: ["string", "null"] }
         checkInTime: { type: ["string", "null"] }
+        checkOutTime: { type: ["string", "null"] }
         selfieUrl: { type: ["string", "null"] }
+        shopPhoto: { type: ["string", "null"] }
+        employeeLat: { type: ["number", "null"] }
+        employeeLng: { type: ["number", "null"] }
+        vendorLat: { type: ["number", "null"] }
+        vendorLng: { type: ["number", "null"] }
+        distance: { type: ["number", "null"] }
         lat: { type: ["number", "null"] }
         lng: { type: ["number", "null"] }
         remarks: { type: ["string", "null"] }
         meetingNotes: { type: ["string", "null"] }
         orderValue: { type: ["number", "null"] }
         nextFollowUp: { type: ["string", "null"] }
+        visitStatus: { type: ["string", "null"] }
         status: { type: string }
+        isValid: { type: boolean }
         invalidReason: { type: ["string", "null"] }
         createdAt: { type: string }
 
     VisitInput:
       type: object
-      required: [employeeId, vendorId, selfieUrl]
+      required: [vendorId, shopPhoto, employeeLat, employeeLng]
       properties:
-        employeeId: { type: integer }
+        employeeId: { type: ["integer", "null"] }
         vendorId: { type: integer }
-        selfieUrl: { type: string }
+        selfieUrl: { type: ["string", "null"] }
+        shopPhoto: { type: string }
+        employeeLat: { type: number }
+        employeeLng: { type: number }
         lat: { type: ["number", "null"] }
         lng: { type: ["number", "null"] }
         remarks: { type: ["string", "null"] }
