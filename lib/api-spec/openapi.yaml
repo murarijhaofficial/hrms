@@ -1543,14 +1543,14 @@ components:
 
     ExpenseInput:
       type: object
-      required: [employeeId, category, amount, date]
+      required: [employeeId, category, amount, date, billPhoto]
       properties:
         employeeId: { type: integer }
         category: { type: string }
         amount: { type: number }
         date: { type: string }
         description: { type: ["string", "null"] }
-        billPhoto: { type: ["string", "null"] }
+        billPhoto: { type: string }
         isAutoTravel: { type: ["boolean", "null"] }
         travelKm: { type: ["number", "null"] }
         travelRate: { type: ["number", "null"] }

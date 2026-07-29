@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { format } from "date-fns";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -15,7 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { IndianRupee, FileText, CheckCircle, Paperclip, ExternalLink } from "lucide-react";
+import { IndianRupee, FileText, CheckCircle, Paperclip, ExternalLink, Camera } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { PaginationBar, usePagination } from "@/components/ui/pagination-bar";
 import { SearchableEmployeeSelect } from "@/components/ui/searchable-employee-select";
@@ -46,6 +46,79 @@ export default function ExpensesPage() {
     billPhoto: "" as string,  // base64 or empty
   });
   const [previewPhoto, setPreviewPhoto] = useState<string | null>(null);
+
+  // Camera capture states and refs
+  const [cameraActive, setCameraActive] = useState(false);
+  const [cameraError, setCameraError] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  // Reset form and camera states when dialog is opened/closed
+  useEffect(() => {
+    if (!isSubmitDialog) {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
+      }
+      setCameraActive(false);
+      setCameraError(false);
+    } else {
+      // Reset form when dialog opens
+      setSubmitData({
+        employeeId: isEmployee && user?.employeeId ? user.employeeId.toString() : "",
+        category: "Food", amount: "", date: format(new Date(), "yyyy-MM-dd"),
+        description: "", isAutoTravel: false, km: "", rate: "5",
+        billPhoto: "" as string,
+      });
+    }
+  }, [isSubmitDialog, isEmployee, user?.employeeId]);
+
+  // Cleanup camera stream on unmount
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+      }
+    };
+  }, []);
+
+  const startCamera = useCallback(async () => {
+    setCameraError(false);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCameraActive(true);
+    } catch (err) {
+      console.error("Camera access error:", err);
+      setCameraError(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (cameraActive && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      videoRef.current.play().catch((err) => console.error("Error playing video:", err));
+    }
+  }, [cameraActive]);
+
+  const capturePhoto = useCallback(() => {
+    if (videoRef.current && canvasRef.current) {
+      const ctx = canvasRef.current.getContext("2d");
+      if (!ctx) return;
+      canvasRef.current.width = videoRef.current.videoWidth;
+      canvasRef.current.height = videoRef.current.videoHeight;
+      ctx.drawImage(videoRef.current, 0, 0);
+      const dataUrl = canvasRef.current.toDataURL("image/jpeg", 0.8);
+      setSubmitData((d) => ({ ...d, billPhoto: dataUrl }));
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+      setCameraActive(false);
+    }
+  }, []);
 
   // ── Pagination ──────────────────────────────────────────────────────────
   const [page, setPage] = useState(1);
@@ -88,14 +161,6 @@ export default function ExpensesPage() {
     return rawExpenses as any[];
   }, [rawExpenses, isEmployee, isManager, user?.employeeId, allEmployees]);
 
-  // ── Bill photo upload ──────────────────────────────────────────────────
-  const handleBillPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => setSubmitData((d) => ({ ...d, billPhoto: ev.target?.result as string }));
-    reader.readAsDataURL(file);
-  };
 
   const pagedExpenses = usePagination(expenses, page, pageSize);
 
@@ -124,6 +189,11 @@ export default function ExpensesPage() {
     const empId = isEmployee && user?.employeeId ? user.employeeId : Number(submitData.employeeId);
     if (!empId) { toast({ title: "Select an employee", variant: "destructive" }); return; }
 
+    if (!submitData.billPhoto || submitData.billPhoto.trim() === "") {
+      toast({ title: "Receipt photo is required", description: "Please capture a photo of the receipt using the camera.", variant: "destructive" });
+      return;
+    }
+
     let finalAmount = Number(submitData.amount);
     if (submitData.isAutoTravel) finalAmount = Number(submitData.km) * Number(submitData.rate);
 
@@ -134,7 +204,7 @@ export default function ExpensesPage() {
         amount: finalAmount,
         date: submitData.date,
         description: submitData.description,
-        billPhoto: submitData.billPhoto || null,
+        billPhoto: submitData.billPhoto,
         isAutoTravel: submitData.isAutoTravel,
         travelKm: submitData.isAutoTravel ? Number(submitData.km) : undefined,
         travelRate: submitData.isAutoTravel ? Number(submitData.rate) : undefined
@@ -243,28 +313,70 @@ export default function ExpensesPage() {
                 <Input id="description" value={submitData.description} onChange={e => setSubmitData({...submitData, description: e.target.value})} />
               </div>
 
-              {/* Bill / Receipt upload */}
+              {/* Receipt Photo Capture */}
               <div className="grid gap-2">
-                <Label>Bill / Receipt (optional)</Label>
+                <Label className="flex items-center gap-1 font-medium">
+                  Receipt Photo <span className="text-destructive">*</span>
+                </Label>
+
                 {submitData.billPhoto ? (
-                  <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
-                    <Paperclip className="h-4 w-4 text-primary shrink-0" />
-                    <span className="text-xs text-muted-foreground truncate flex-1">Photo attached</span>
+                  <div className="space-y-3">
+                    <div className="relative rounded-lg overflow-hidden bg-muted aspect-video flex items-center justify-center border">
+                      <img src={submitData.billPhoto} alt="Receipt Preview" className="w-full h-full object-cover" />
+                    </div>
                     <Button
-                      type="button" variant="ghost" size="sm" className="h-6 text-xs text-destructive"
-                      onClick={() => setSubmitData(d => ({ ...d, billPhoto: "" }))}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => {
+                        setSubmitData(d => ({ ...d, billPhoto: "" }));
+                        startCamera();
+                      }}
                     >
-                      Remove
+                      Retake Photo
+                    </Button>
+                  </div>
+                ) : !cameraActive ? (
+                  <div className="space-y-2">
+                    {cameraError && (
+                      <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-700 text-center">
+                        Camera not available or access denied.
+                      </div>
+                    )}
+                    <Button type="button" onClick={startCamera} className="w-full" variant="outline">
+                      <Camera className="h-4 w-4 mr-2" /> Open Camera
                     </Button>
                   </div>
                 ) : (
-                  <label className="flex items-center gap-2 p-2 border border-dashed rounded-md cursor-pointer hover:bg-muted/50 transition-colors">
-                    <Paperclip className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">Click to upload bill/receipt</span>
-                    <input type="file" accept="image/*,application/pdf" className="hidden" onChange={handleBillPhoto} />
-                  </label>
+                  <div className="space-y-3">
+                    <div className="relative rounded-lg overflow-hidden bg-black aspect-video border">
+                      <video ref={videoRef} className="w-full h-full object-cover" muted playsInline autoPlay />
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <div className="border-2 border-dashed border-white/40 rounded-lg w-[85%] h-[85%]" />
+                      </div>
+                    </div>
+                    <canvas ref={canvasRef} className="hidden" />
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="flex-1"
+                        onClick={() => {
+                          streamRef.current?.getTracks().forEach((t) => t.stop());
+                          streamRef.current = null;
+                          setCameraActive(false);
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                      <Button type="button" onClick={capturePhoto} className="flex-1">
+                        <Camera className="h-4 w-4 mr-2" /> Capture
+                      </Button>
+                    </div>
+                  </div>
                 )}
-                <p className="text-xs text-muted-foreground">Accepts images. Stored as attachment.</p>
+                <p className="text-xs text-muted-foreground text-center">Receipt photo is mandatory and must be captured from camera.</p>
               </div>
             </div>
             <DialogFooter>
@@ -387,7 +499,7 @@ export default function ExpensesPage() {
               <TableHead>Category</TableHead>
               <TableHead>Description</TableHead>
               <TableHead>Amount</TableHead>
-              <TableHead>Bill</TableHead>
+              <TableHead>Receipt</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
@@ -410,12 +522,12 @@ export default function ExpensesPage() {
                       <button
                         type="button"
                         onClick={() => setPreviewPhoto(expense.billPhoto)}
-                        className="flex items-center gap-1 text-primary text-xs underline underline-offset-2 cursor-pointer hover:text-primary/80 transition-colors bg-transparent border-0 p-0"
+                        className="text-xs text-primary underline underline-offset-2 cursor-pointer hover:text-primary/80 transition-colors bg-transparent border-0 p-0"
                       >
-                        <ExternalLink className="h-3 w-3" /> View
+                        View
                       </button>
                     ) : (
-                      <span className="text-muted-foreground text-xs">—</span>
+                      <span className="text-xs text-muted-foreground">—</span>
                     )}
                   </TableCell>
                   <TableCell>

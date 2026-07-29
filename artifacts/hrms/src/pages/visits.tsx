@@ -19,7 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SearchableEmployeeSelect } from "@/components/ui/searchable-employee-select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/lib/auth-context";
+import { useAuth, authFetch } from "@/lib/auth-context";
 import {
   useListVisits, useCreateVisit, useGetVisitSummary,
   useListVendors, useCreateVendor, useUpdateVendor,
@@ -729,7 +729,7 @@ export default function VisitsPage() {
   const handleCheckOut = async (visitId: number) => {
     setCheckingOut(visitId);
     try {
-      const res = await fetch(`/api/visits/${visitId}/checkout`, {
+      const res = await authFetch(`/api/visits/${visitId}/checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
       });

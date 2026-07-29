@@ -65,6 +65,12 @@ router.post("/expenses", protect, async (req, res): Promise<void> => {
     return;
   }
 
+// ── Bill photo is mandatory ────────────────────────────────────────────
+  if (!parsed.data.billPhoto || parsed.data.billPhoto.trim() === "") {
+    res.status(400).json({ error: "Bill / receipt photo is mandatory. Please capture a photo of the bill." });
+    return;
+  }
+
   let amount = parsed.data.amount;
   // Auto-calculate travel if needed
   if (parsed.data.isAutoTravel && parsed.data.travelKm && parsed.data.travelRate) {
