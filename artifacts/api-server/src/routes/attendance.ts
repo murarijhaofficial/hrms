@@ -185,11 +185,30 @@ router.post("/attendance/day-start", protect, async (req, res): Promise<void> =>
     return;
   }
 
+  // Fetch employee details to check role
+  const [employee] = await db
+    .select()
+    .from(employeesTable)
+    .where(eq(employeesTable.id, parsed.data.employeeId))
+    .limit(1);
+
+  if (!employee) {
+    res.status(404).json({ error: "Employee not found." });
+    return;
+  }
+
+  const isBusinessExecutive = employee.role === "Business Executive";
+
   // Geo-fence validation
   let geoFenceStatus = "not_checked";
   let geoFenceBlocked = false;
 
+  if (isBusinessExecutive) {
+    geoFenceStatus = "disabled_for_role";
+  }
+
   if (
+    !isBusinessExecutive &&
     settings.geoFencingEnabled &&
     parsed.data.lat != null &&
     parsed.data.lng != null

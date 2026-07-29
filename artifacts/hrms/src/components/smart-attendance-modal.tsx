@@ -206,6 +206,7 @@ export function SmartAttendanceModal({
   };
 
   const geoFenceBlocked =
+    !isFieldExecutive &&
     settings.geoFencingEnabled &&
     nearestOffice &&
     !nearestOffice.withinRadius &&
@@ -435,7 +436,7 @@ export function SmartAttendanceModal({
                         : `${(nearestOffice.distance / 1000).toFixed(1)} km`}
                       {nearestOffice.withinRadius ? " — ✓ Within radius" : " — ⚠ Outside radius"}
                     </div>
-                    {!nearestOffice.withinRadius && settings.geoFencingEnabled && (
+                    {!nearestOffice.withinRadius && settings.geoFencingEnabled && !isFieldExecutive && (
                       <div
                         className={`text-xs font-medium ${
                           settings.outsideRadiusAction === "block"
@@ -456,9 +457,11 @@ export function SmartAttendanceModal({
                   </div>
                 )}
 
-                {!settings.geoFencingEnabled && (
+                {(!settings.geoFencingEnabled || isFieldExecutive) && (
                   <div className="text-xs text-muted-foreground text-center">
-                    Geo-fencing is disabled. Location is recorded for reference only.
+                    {isFieldExecutive
+                      ? "Geo-fencing is disabled for Business Executives. Location is recorded for reference only."
+                      : "Geo-fencing is disabled. Location is recorded for reference only."}
                   </div>
                 )}
               </div>
@@ -552,7 +555,7 @@ export function SmartAttendanceModal({
                   </div>
                 )}
 
-                {settings.geoFencingEnabled && nearestOffice && !nearestOffice.withinRadius && !geoFenceBlocked && (
+                {settings.geoFencingEnabled && nearestOffice && !nearestOffice.withinRadius && !geoFenceBlocked && !isFieldExecutive && (
                   <div className="p-2 bg-amber-50 border border-amber-200 rounded text-xs text-amber-700 flex items-center gap-1.5">
                     <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0" />
                     Outside office radius —{" "}
