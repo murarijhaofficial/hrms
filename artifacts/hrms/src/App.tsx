@@ -49,6 +49,7 @@ queryClient.setDefaultOptions({
 // Lists which roles are ALLOWED for each route prefix.
 // Routes not listed here are accessible to all authenticated users.
 // More specific paths must come before broader ones (e.g. /employees/:id before /employees).
+//aaa
 type Role = "SUPER_ADMIN" | "ADMIN" | "HR" | "MANAGER" | "TEAM_LEADER" | "EMPLOYEE" | "INTERN";
 
 const ROUTE_PERMISSIONS: Array<{ pattern: RegExp; allowed: Role[] }> = [
