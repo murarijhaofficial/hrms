@@ -63,6 +63,21 @@ async function fetchCoordinatesFromAddress(address: string): Promise<{ lat: numb
   }
 }
 
+async function fetchAddressFromCoordinates(lat: number, lng: number): Promise<string | null> {
+  try {
+    const response = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`,
+      { headers: { 'User-Agent': 'HRMS-Vendor-App' } }
+    );
+    if (!response.ok) throw new Error("Reverse geocoding failed");
+    const result = await response.json();
+    return result.display_name || null;
+  } catch (error) {
+    console.error("Error fetching address from coordinates:", error);
+    return null;
+  }
+}
+
 type Role = "SUPER_ADMIN" | "ADMIN" | "HR" | "MANAGER" | "TEAM_LEADER" | "EMPLOYEE" | "INTERN";
 const ELEVATED: Role[] = ["SUPER_ADMIN", "ADMIN", "HR", "MANAGER", "TEAM_LEADER"];
 
@@ -703,8 +718,10 @@ export default function VisitsPage() {
   const [fetchingEditCoordinates, setFetchingEditCoordinates] = useState(false);
   const [geolocationError, setGeolocationError] = useState<string | null>(null);
   const [geolocationEditError, setGeolocationEditError] = useState<string | null>(null);
-  const fetchTimeoutRef = useRef<NodeJS.Timeout>();
-  const fetchEditTimeoutRef = useRef<NodeJS.Timeout>();
+  const [liveLocationStatus, setLiveLocationStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [liveLocationError, setLiveLocationError] = useState<string | null>(null);
+  const [lastFetchedAddress, setLastFetchedAddress] = useState("");
+  const [lastFetchedEditAddress, setLastFetchedEditAddress] = useState("");
 
   const { data: visits } = useListVisits({ date });
   const { data: summary } = useGetVisitSummary({ date });
@@ -717,7 +734,9 @@ export default function VisitsPage() {
   useEffect(() => {
     if (!isVendorDialog) {
       setGeolocationError(null);
-      if (fetchTimeoutRef.current) clearTimeout(fetchTimeoutRef.current);
+      setLiveLocationStatus("idle");
+      setLiveLocationError(null);
+      setLastFetchedAddress("");
     }
   }, [isVendorDialog]);
 
@@ -725,7 +744,7 @@ export default function VisitsPage() {
   useEffect(() => {
     if (!isEditVendorDialog) {
       setGeolocationEditError(null);
-      if (fetchEditTimeoutRef.current) clearTimeout(fetchEditTimeoutRef.current);
+      setLastFetchedEditAddress("");
     }
   }, [isEditVendorDialog]);
 
@@ -743,6 +762,49 @@ export default function VisitsPage() {
       }
     }
   });
+
+  useEffect(() => {
+    if (!isVendorDialog) return;
+    if (!navigator.geolocation) {
+      setLiveLocationStatus("error");
+      setLiveLocationError("Browser does not support location.");
+      return;
+    }
+
+    setLiveLocationStatus("loading");
+    setLiveLocationError(null);
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const latitude = pos.coords.latitude.toString();
+        const longitude = pos.coords.longitude.toString();
+
+        setVendorData((prev) => ({
+          ...prev,
+          lat: prev.lat || latitude,
+          lng: prev.lng || longitude,
+        }));
+
+        if (!vendorData.address.trim()) {
+          const address = await fetchAddressFromCoordinates(pos.coords.latitude, pos.coords.longitude);
+          if (address) {
+            setVendorData((prev) => ({
+              ...prev,
+              address,
+            }));
+          }
+        }
+
+        setLiveLocationStatus("success");
+      },
+      (err) => {
+        setLiveLocationStatus("error");
+        setLiveLocationError("Unable to auto-detect your current location.");
+        console.warn("Vendor geo location failed:", err);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }, [isVendorDialog]);
 
   const createVendor = useCreateVendor({
     mutation: {
@@ -793,64 +855,62 @@ export default function VisitsPage() {
     createVisit.mutate({ data });
   };
 
-  /** Handle address change in Add Vendor modal with auto-fetch coordinates */
+  /** Handle address change in Add Vendor modal without auto-fetching on every keystroke */
   const handleAddVendorAddressChange = (address: string) => {
     setVendorData({ ...vendorData, address });
     setGeolocationError(null);
-
-    // Clear previous timeout
-    if (fetchTimeoutRef.current) clearTimeout(fetchTimeoutRef.current);
-
-    // Debounce the geolocation fetch (500ms delay)
-    if (address.trim()) {
-      setFetchingCoordinates(true);
-      fetchTimeoutRef.current = setTimeout(async () => {
-        const coords = await fetchCoordinatesFromAddress(address);
-        if (coords) {
-          setVendorData((prev) => ({
-            ...prev,
-            lat: coords.lat.toString(),
-            lng: coords.lng.toString(),
-          }));
-          setGeolocationError(null);
-        } else {
-          setGeolocationError("Could not find coordinates for this address");
-        }
-        setFetchingCoordinates(false);
-      }, 500);
-    } else {
-      setFetchingCoordinates(false);
-    }
+    setFetchingCoordinates(false);
   };
 
-  /** Handle address change in Edit Vendor modal with auto-fetch coordinates */
+  const handleAddVendorAddressBlur = async (address: string) => {
+    const trimmed = address.trim();
+    if (!trimmed || trimmed === lastFetchedAddress) return;
+
+    setFetchingCoordinates(true);
+    setGeolocationError(null);
+
+    const coords = await fetchCoordinatesFromAddress(trimmed);
+    if (coords) {
+      setVendorData((prev) => ({
+        ...prev,
+        lat: coords.lat.toString(),
+        lng: coords.lng.toString(),
+      }));
+      setLastFetchedAddress(trimmed);
+    } else {
+      setGeolocationError("Could not find coordinates for this address");
+    }
+
+    setFetchingCoordinates(false);
+  };
+
+  /** Handle address change in Edit Vendor modal without auto-fetching on every keystroke */
   const handleEditVendorAddressChange = (address: string) => {
     setEditVendorData({ ...editVendorData, address });
     setGeolocationEditError(null);
+    setFetchingEditCoordinates(false);
+  };
 
-    // Clear previous timeout
-    if (fetchEditTimeoutRef.current) clearTimeout(fetchEditTimeoutRef.current);
+  const handleEditVendorAddressBlur = async (address: string) => {
+    const trimmed = address.trim();
+    if (!trimmed || trimmed === lastFetchedEditAddress) return;
 
-    // Debounce the geolocation fetch (500ms delay)
-    if (address.trim()) {
-      setFetchingEditCoordinates(true);
-      fetchEditTimeoutRef.current = setTimeout(async () => {
-        const coords = await fetchCoordinatesFromAddress(address);
-        if (coords) {
-          setEditVendorData((prev) => ({
-            ...prev,
-            lat: coords.lat.toString(),
-            lng: coords.lng.toString(),
-          }));
-          setGeolocationEditError(null);
-        } else {
-          setGeolocationEditError("Could not find coordinates for this address");
-        }
-        setFetchingEditCoordinates(false);
-      }, 500);
+    setFetchingEditCoordinates(true);
+    setGeolocationEditError(null);
+
+    const coords = await fetchCoordinatesFromAddress(trimmed);
+    if (coords) {
+      setEditVendorData((prev) => ({
+        ...prev,
+        lat: coords.lat.toString(),
+        lng: coords.lng.toString(),
+      }));
+      setLastFetchedEditAddress(trimmed);
     } else {
-      setFetchingEditCoordinates(false);
+      setGeolocationEditError("Could not find coordinates for this address");
     }
+
+    setFetchingEditCoordinates(false);
   };
 
   const handleAddVendor = () => {
@@ -1159,16 +1219,15 @@ export default function VisitsPage() {
             <div className="grid gap-2">
               <Label>Address</Label>
               <div className="relative">
-                <Input 
-                  value={vendorData.address} 
-                  onChange={e => handleAddVendorAddressChange(e.target.value)} 
+                <Input
+                  value={vendorData.address}
+                  onChange={e => handleAddVendorAddressChange(e.target.value)}
+                  onBlur={e => handleAddVendorAddressBlur(e.target.value)}
                   placeholder="Street address, City"
-                  disabled={fetchingCoordinates}
                 />
-                {fetchingCoordinates && <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-muted-foreground" />}
+                {(fetchingCoordinates || liveLocationStatus === "loading") && <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-muted-foreground" />}
               </div>
               {geolocationError && <p className="text-xs text-red-500 mt-1">{geolocationError}</p>}
-              {vendorData.lat && vendorData.lng && !fetchingCoordinates && <p className="text-xs text-green-600 mt-1">✓ Coordinates fetched automatically</p>}
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
@@ -1226,15 +1285,14 @@ export default function VisitsPage() {
             <div className="grid gap-2">
               <Label>Address</Label>
               <div className="relative">
-                <Input 
-                  value={editVendorData.address} 
+                <Input
+                  value={editVendorData.address}
                   onChange={e => handleEditVendorAddressChange(e.target.value)}
-                  disabled={fetchingEditCoordinates}
+                  onBlur={e => handleEditVendorAddressBlur(e.target.value)}
                 />
                 {fetchingEditCoordinates && <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-muted-foreground" />}
               </div>
               {geolocationEditError && <p className="text-xs text-red-500 mt-1">{geolocationEditError}</p>}
-              {editVendorData.lat && editVendorData.lng && !fetchingEditCoordinates && <p className="text-xs text-green-600 mt-1">✓ Coordinates fetched automatically</p>}
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
