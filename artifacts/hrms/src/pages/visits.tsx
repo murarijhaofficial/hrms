@@ -43,6 +43,26 @@ function fmtDistance(m: number): string {
   return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(2)} km`;
 }
 
+/** Fetch coordinates from address using Nominatim (OpenStreetMap) */
+async function fetchCoordinatesFromAddress(address: string): Promise<{ lat: number; lng: number } | null> {
+  if (!address.trim()) return null;
+  try {
+    const response = await fetch(
+      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(address)}&format=json&limit=1`,
+      { headers: { 'User-Agent': 'HRMS-Vendor-App' } }
+    );
+    if (!response.ok) throw new Error("Geocoding failed");
+    const results = await response.json();
+    if (results.length > 0) {
+      return { lat: parseFloat(results[0].lat), lng: parseFloat(results[0].lon) };
+    }
+    return null;
+  } catch (error) {
+    console.error("Error fetching coordinates:", error);
+    return null;
+  }
+}
+
 type Role = "SUPER_ADMIN" | "ADMIN" | "HR" | "MANAGER" | "TEAM_LEADER" | "EMPLOYEE" | "INTERN";
 const ELEVATED: Role[] = ["SUPER_ADMIN", "ADMIN", "HR", "MANAGER", "TEAM_LEADER"];
 
@@ -679,6 +699,12 @@ export default function VisitsPage() {
     name: "", vendorCode: "", contactPerson: "", mobile: "", email: "",
     address: "", lat: "", lng: "", radius: ""
   });
+  const [fetchingCoordinates, setFetchingCoordinates] = useState(false);
+  const [fetchingEditCoordinates, setFetchingEditCoordinates] = useState(false);
+  const [geolocationError, setGeolocationError] = useState<string | null>(null);
+  const [geolocationEditError, setGeolocationEditError] = useState<string | null>(null);
+  const fetchTimeoutRef = useRef<NodeJS.Timeout>();
+  const fetchEditTimeoutRef = useRef<NodeJS.Timeout>();
 
   const { data: visits } = useListVisits({ date });
   const { data: summary } = useGetVisitSummary({ date });
@@ -686,6 +712,22 @@ export default function VisitsPage() {
   const { data: employees } = useListEmployees();
 
   const [checkingOut, setCheckingOut] = useState<number | null>(null);
+
+  // Cleanup geolocation state when vendor dialog closes
+  useEffect(() => {
+    if (!isVendorDialog) {
+      setGeolocationError(null);
+      if (fetchTimeoutRef.current) clearTimeout(fetchTimeoutRef.current);
+    }
+  }, [isVendorDialog]);
+
+  // Cleanup edit geolocation state when edit vendor dialog closes
+  useEffect(() => {
+    if (!isEditVendorDialog) {
+      setGeolocationEditError(null);
+      if (fetchEditTimeoutRef.current) clearTimeout(fetchEditTimeoutRef.current);
+    }
+  }, [isEditVendorDialog]);
 
   const createVisit = useCreateVisit({
     mutation: {
@@ -749,6 +791,66 @@ export default function VisitsPage() {
 
   const handleLogVisit = (data: any) => {
     createVisit.mutate({ data });
+  };
+
+  /** Handle address change in Add Vendor modal with auto-fetch coordinates */
+  const handleAddVendorAddressChange = (address: string) => {
+    setVendorData({ ...vendorData, address });
+    setGeolocationError(null);
+
+    // Clear previous timeout
+    if (fetchTimeoutRef.current) clearTimeout(fetchTimeoutRef.current);
+
+    // Debounce the geolocation fetch (500ms delay)
+    if (address.trim()) {
+      setFetchingCoordinates(true);
+      fetchTimeoutRef.current = setTimeout(async () => {
+        const coords = await fetchCoordinatesFromAddress(address);
+        if (coords) {
+          setVendorData((prev) => ({
+            ...prev,
+            lat: coords.lat.toString(),
+            lng: coords.lng.toString(),
+          }));
+          setGeolocationError(null);
+        } else {
+          setGeolocationError("Could not find coordinates for this address");
+        }
+        setFetchingCoordinates(false);
+      }, 500);
+    } else {
+      setFetchingCoordinates(false);
+    }
+  };
+
+  /** Handle address change in Edit Vendor modal with auto-fetch coordinates */
+  const handleEditVendorAddressChange = (address: string) => {
+    setEditVendorData({ ...editVendorData, address });
+    setGeolocationEditError(null);
+
+    // Clear previous timeout
+    if (fetchEditTimeoutRef.current) clearTimeout(fetchEditTimeoutRef.current);
+
+    // Debounce the geolocation fetch (500ms delay)
+    if (address.trim()) {
+      setFetchingEditCoordinates(true);
+      fetchEditTimeoutRef.current = setTimeout(async () => {
+        const coords = await fetchCoordinatesFromAddress(address);
+        if (coords) {
+          setEditVendorData((prev) => ({
+            ...prev,
+            lat: coords.lat.toString(),
+            lng: coords.lng.toString(),
+          }));
+          setGeolocationEditError(null);
+        } else {
+          setGeolocationEditError("Could not find coordinates for this address");
+        }
+        setFetchingEditCoordinates(false);
+      }, 500);
+    } else {
+      setFetchingEditCoordinates(false);
+    }
   };
 
   const handleAddVendor = () => {
@@ -1056,15 +1158,25 @@ export default function VisitsPage() {
             </div>
             <div className="grid gap-2">
               <Label>Address</Label>
-              <Input value={vendorData.address} onChange={e => setVendorData({ ...vendorData, address: e.target.value })} placeholder="Street address, City" />
+              <div className="relative">
+                <Input 
+                  value={vendorData.address} 
+                  onChange={e => handleAddVendorAddressChange(e.target.value)} 
+                  placeholder="Street address, City"
+                  disabled={fetchingCoordinates}
+                />
+                {fetchingCoordinates && <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-muted-foreground" />}
+              </div>
+              {geolocationError && <p className="text-xs text-red-500 mt-1">{geolocationError}</p>}
+              {vendorData.lat && vendorData.lng && !fetchingCoordinates && <p className="text-xs text-green-600 mt-1">✓ Coordinates fetched automatically</p>}
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
-                <Label>Latitude</Label>
+                <Label>Latitude <span className="text-xs text-muted-foreground">(edit to override)</span></Label>
                 <Input type="number" step="any" value={vendorData.lat} onChange={e => setVendorData({ ...vendorData, lat: e.target.value })} placeholder="e.g. 28.6139" />
               </div>
               <div className="grid gap-2">
-                <Label>Longitude</Label>
+                <Label>Longitude <span className="text-xs text-muted-foreground">(edit to override)</span></Label>
                 <Input type="number" step="any" value={vendorData.lng} onChange={e => setVendorData({ ...vendorData, lng: e.target.value })} placeholder="e.g. 77.2090" />
               </div>
             </div>
@@ -1113,15 +1225,24 @@ export default function VisitsPage() {
             </div>
             <div className="grid gap-2">
               <Label>Address</Label>
-              <Input value={editVendorData.address} onChange={e => setEditVendorData({ ...editVendorData, address: e.target.value })} />
+              <div className="relative">
+                <Input 
+                  value={editVendorData.address} 
+                  onChange={e => handleEditVendorAddressChange(e.target.value)}
+                  disabled={fetchingEditCoordinates}
+                />
+                {fetchingEditCoordinates && <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-muted-foreground" />}
+              </div>
+              {geolocationEditError && <p className="text-xs text-red-500 mt-1">{geolocationEditError}</p>}
+              {editVendorData.lat && editVendorData.lng && !fetchingEditCoordinates && <p className="text-xs text-green-600 mt-1">✓ Coordinates fetched automatically</p>}
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
-                <Label>Latitude</Label>
+                <Label>Latitude <span className="text-xs text-muted-foreground">(edit to override)</span></Label>
                 <Input type="number" step="any" value={editVendorData.lat} onChange={e => setEditVendorData({ ...editVendorData, lat: e.target.value })} placeholder="e.g. 28.6139" />
               </div>
               <div className="grid gap-2">
-                <Label>Longitude</Label>
+                <Label>Longitude <span className="text-xs text-muted-foreground">(edit to override)</span></Label>
                 <Input type="number" step="any" value={editVendorData.lng} onChange={e => setEditVendorData({ ...editVendorData, lng: e.target.value })} placeholder="e.g. 77.2090" />
               </div>
             </div>
