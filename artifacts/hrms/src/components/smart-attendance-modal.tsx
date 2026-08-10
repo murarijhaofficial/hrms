@@ -127,7 +127,7 @@ export function SmartAttendanceModal({
   }, [open]);
 
   const selectedEmp = employees.find((e) => e.id.toString() === selectedEmployee);
-  const isFieldExecutive = selectedEmp?.role === "Business Executive";
+  const isGeoFenceExempt = ["Business Executive", "Team Leader"].includes(selectedEmp?.role ?? "");
 
   const totalMins = currentTime.getHours() * 60 + currentTime.getMinutes();
   const { status: predictedStatus, color: statusColor } = getStatusFromTime(totalMins, settings);
@@ -206,7 +206,7 @@ export function SmartAttendanceModal({
   };
 
   const geoFenceBlocked =
-    !isFieldExecutive &&
+    !isGeoFenceExempt &&
     settings.geoFencingEnabled &&
     nearestOffice &&
     !nearestOffice.withinRadius &&
@@ -305,8 +305,8 @@ export function SmartAttendanceModal({
             <div className="text-center">
               <h3 className="font-medium">Capture Selfie</h3>
               <p className="text-xs text-muted-foreground mt-1">
-                {isFieldExecutive
-                  ? "Required — Live selfie for Business Executive verification"
+                {isGeoFenceExempt
+                  ? "Required — Live selfie for field role verification"
                   : "Required — Desk employee attendance verification"}
               </p>
             </div>
@@ -436,7 +436,7 @@ export function SmartAttendanceModal({
                         : `${(nearestOffice.distance / 1000).toFixed(1)} km`}
                       {nearestOffice.withinRadius ? " — ✓ Within radius" : " — ⚠ Outside radius"}
                     </div>
-                    {!nearestOffice.withinRadius && settings.geoFencingEnabled && !isFieldExecutive && (
+                    {!nearestOffice.withinRadius && settings.geoFencingEnabled && !isGeoFenceExempt && (
                       <div
                         className={`text-xs font-medium ${
                           settings.outsideRadiusAction === "block"
@@ -457,10 +457,10 @@ export function SmartAttendanceModal({
                   </div>
                 )}
 
-                {(!settings.geoFencingEnabled || isFieldExecutive) && (
+                {(!settings.geoFencingEnabled || isGeoFenceExempt) && (
                   <div className="text-xs text-muted-foreground text-center">
-                    {isFieldExecutive
-                      ? "Geo-fencing is disabled for Business Executives. Location is recorded for reference only."
+                    {isGeoFenceExempt
+                      ? "Geo-fencing is disabled for this role. Location is recorded for reference only."
                       : "Geo-fencing is disabled. Location is recorded for reference only."}
                   </div>
                 )}
@@ -471,8 +471,8 @@ export function SmartAttendanceModal({
               <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 rounded-lg">
                 <div className="flex items-center gap-2 text-red-700 dark:text-red-400 text-sm">
                   <XCircle className="h-4 w-4" />
-                  {isFieldExecutive
-                    ? "GPS access denied — required for Business Executives"
+                  {isGeoFenceExempt
+                    ? "GPS access denied — required for this role"
                     : "GPS unavailable"}
                 </div>
                 <Button size="sm" variant="outline" onClick={captureGPS} className="mt-2 w-full">
@@ -542,7 +542,7 @@ export function SmartAttendanceModal({
                       </span>
                     ) : (
                       <span className="text-muted-foreground">
-                        {isFieldExecutive ? "Not captured" : "Skipped"}
+                        {isGeoFenceExempt ? "Not captured" : "Skipped"}
                       </span>
                     )}
                   </div>
@@ -555,7 +555,7 @@ export function SmartAttendanceModal({
                   </div>
                 )}
 
-                {settings.geoFencingEnabled && nearestOffice && !nearestOffice.withinRadius && !geoFenceBlocked && !isFieldExecutive && (
+                {settings.geoFencingEnabled && nearestOffice && !nearestOffice.withinRadius && !geoFenceBlocked && !isGeoFenceExempt && (
                   <div className="p-2 bg-amber-50 border border-amber-200 rounded text-xs text-amber-700 flex items-center gap-1.5">
                     <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0" />
                     Outside office radius —{" "}
