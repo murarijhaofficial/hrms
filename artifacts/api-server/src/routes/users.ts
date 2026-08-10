@@ -21,7 +21,7 @@ import {
   notificationsTable,
 } from "@workspace/db";
 import { protect, authorize, type UserRole, USER_ROLES } from "../middlewares/auth.js";
-import { generateUserId, generateEmployeeId } from "../lib/employee-id.js";
+import { generateUserId, generateEmployeeId, ROLE_PREFIX } from "../lib/employee-id.js";
 
 const router: IRouter = Router();
 
@@ -159,21 +159,53 @@ router.post(
       }
 
 
-      const userId = await generateUserId(role as UserRole);
       const hash = await bcrypt.hash(password, 10);
 
-      // Use raw SQL insert to avoid Drizzle column-order issues with legacy DB schema
-      const insertResult = await pool.query<{
-        id: number; user_id: string; name: string; email: string;
-        role: string; is_active: boolean; created_at: Date;
-      }>(
-        `INSERT INTO users (user_id, name, email, password, role, is_active)
-         VALUES ($1, $2, $3, $4, $5, true)
-         RETURNING id, user_id, name, email, role, is_active, created_at`,
-        [userId, name, emailLower, hash, role]
-      );
-
-      const user = insertResult.rows[0]!;
+      // Insert with retry on user_id unique violation — handles race when two
+      // concurrent requests pick the same generated role-based ID (e.g. ADM1).
+      let user: { id: number; user_id: string; name: string; email: string; role: string; is_active: boolean; created_at: Date } | null = null;
+      const maxAttempts = 10;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        const userId = await generateUserId(role as UserRole);
+        console.info(`[POST /users] attempting insert with userId=${userId} (attempt ${attempt})`);
+        // Use ON CONFLICT DO NOTHING so we don't raise an exception on collision
+        const insertResult = await pool.query<{
+          id: number; user_id: string; name: string; email: string; role: string; is_active: boolean; created_at: Date;
+        }>(
+          `INSERT INTO users (user_id, name, email, password, role, is_active)
+           VALUES ($1, $2, $3, $4, $5, true)
+           ON CONFLICT (user_id) DO NOTHING
+           RETURNING id, user_id, name, email, role, is_active, created_at`,
+          [userId, name, emailLower, hash, role]
+        );
+        if (insertResult.rows.length > 0) {
+          user = insertResult.rows[0]!;
+          break;
+        }
+        // otherwise collision happened; loop to try another generated id
+        // small backoff to reduce tight-loop contention
+        await new Promise((r) => setTimeout(r, Math.min(100 * attempt, 1000)));
+      }
+      if (!user) {
+        // Final fallback: generate a more unique user id using prefix + timestamp + random
+        const prefix = ROLE_PREFIX[role as UserRole] ?? "EMP";
+        const fallbackUserId = `${prefix}${Date.now().toString().slice(-5)}${Math.floor(Math.random() * 9000 + 1000)}`;
+        try {
+          const insertResult = await pool.query<{
+            id: number; user_id: string; name: string; email: string;
+            role: string; is_active: boolean; created_at: Date;
+          }>(
+            `INSERT INTO users (user_id, name, email, password, role, is_active)
+             VALUES ($1, $2, $3, $4, $5, true)
+             RETURNING id, user_id, name, email, role, is_active, created_at`,
+            [fallbackUserId, name, emailLower, hash, role]
+          );
+          user = insertResult.rows[0]!;
+        } catch (fallbackErr) {
+          console.error("Failed fallback insert for user_id", { fallbackUserId, err: fallbackErr });
+          throw fallbackErr;
+        }
+      }
 
       // For non-admin roles, create or link an employee record
       let linkedEmployeeId: number | null = null;
@@ -250,7 +282,9 @@ router.post(
       if ((err as any)?.code === "23505") {
         const constraint = (err as any)?.constraint as string | undefined;
         if (constraint?.includes("user_id")) {
-          res.status(400).json({ message: "A user with this role ID already exists. Please retry creating the user." });
+          console.warn("user_id unique violation during user create", { err });
+          // We attempted retries already; surface a clearer retryable message
+          res.status(500).json({ message: "Could not allocate a unique user ID right now. Please retry the operation." });
           return;
         }
         if (constraint?.includes("email")) {

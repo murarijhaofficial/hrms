@@ -1,9 +1,9 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
-import { db, usersTable, employeesTable } from "@workspace/db";
+import { db, usersTable, employeesTable, pool } from "@workspace/db";
 import { protect, authorize, signToken, type UserRole, USER_ROLES } from "../middlewares/auth.js";
-import { generateUserId } from "../lib/employee-id.js";
+import { generateUserId, ROLE_PREFIX } from "../lib/employee-id.js";
 import { z } from "zod";
 
 const router: IRouter = Router();
@@ -38,29 +38,58 @@ router.post("/auth/register", protect, authorize("SUPER_ADMIN", "ADMIN"), async 
       return;
     }
 
-    // Generate role-based userId (SA1, HR2, MGR3 etc.) — same as hrms-backend
-    const userId = await generateUserId(role as UserRole);
-
     // Hash password (10 rounds matching hrms-backend)
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const [user] = await db
-      .insert(usersTable)
-      .values({
-        userId,
-        name,
-        email: email.toLowerCase(),
-        password: hashedPassword,
-        role: role as UserRole,
-        isActive: true,
-      })
-      .returning({
-        id: usersTable.id,
-        userId: usersTable.userId,
-        name: usersTable.name,
-        email: usersTable.email,
-        role: usersTable.role,
-      });
+    // Insert with retry using ON CONFLICT DO NOTHING to avoid exceptions
+    let user: any = null;
+    const maxAttempts = 10;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const userId = await generateUserId(role as UserRole);
+      console.info(`[POST /auth/register] attempting insert with userId=${userId} (attempt ${attempt})`);
+      const insertResult = await pool.query<{
+        id: number; user_id: string; name: string; email: string; role: string; is_active: boolean; created_at: Date;
+      }>(
+        `INSERT INTO users (user_id, name, email, password, role, is_active)
+         VALUES ($1, $2, $3, $4, $5, true)
+         ON CONFLICT (user_id) DO NOTHING
+         RETURNING id, user_id, name, email, role, is_active, created_at`,
+        [userId, name, email.toLowerCase(), hashedPassword, role]
+      );
+      if (insertResult.rows.length > 0) {
+        user = insertResult.rows[0];
+        break;
+      }
+      await new Promise((r) => setTimeout(r, Math.min(100 * attempt, 1000)));
+    }
+    if (!user) {
+      // Final fallback: generate a more unique user id using prefix + timestamp + random
+      const prefix = ROLE_PREFIX[role as UserRole] ?? "EMP";
+      const fallbackUserId = `${prefix}${Date.now().toString().slice(-5)}${Math.floor(Math.random() * 9000 + 1000)}`;
+      try {
+        const [u] = await db
+          .insert(usersTable)
+          .values({
+            userId: fallbackUserId,
+            name,
+            email: email.toLowerCase(),
+            password: hashedPassword,
+            role: role as UserRole,
+            isActive: true,
+          })
+          .returning({
+            id: usersTable.id,
+            userId: usersTable.userId,
+            name: usersTable.name,
+            email: usersTable.email,
+            role: usersTable.role,
+          });
+        user = u;
+      } catch (fallbackErr) {
+        console.error("Failed fallback insert for user_id", { fallbackUserId, err: fallbackErr });
+        throw fallbackErr;
+      }
+    }
 
     res.status(201).json({
       message: "User registered successfully",
@@ -73,6 +102,12 @@ router.post("/auth/register", protect, authorize("SUPER_ADMIN", "ADMIN"), async 
       },
     });
   } catch (err: unknown) {
+    // If unique violation on user id shows up here it's likely a race; surface a retryable message
+    if ((err as any)?.code === "23505" && String((err as any)?.constraint ?? "").includes("user_id")) {
+      console.warn("user_id unique violation during auth.register", { err });
+      res.status(500).json({ message: "Could not allocate a unique user ID right now. Please retry the operation." });
+      return;
+    }
     res.status(500).json({ message: "Server Error", error: (err as Error).message });
   }
 });
