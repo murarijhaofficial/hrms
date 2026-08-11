@@ -299,7 +299,14 @@ export default function AttendancePage() {
         }))
     : [];
 
-  const attendanceWithAbsent = [...absentTodayRows, ...filteredAttendance];
+  const attendanceWithAbsent = [...absentTodayRows, ...filteredAttendance].sort((a: any, b: any) => {
+    const getTime = (r: any) => {
+      const t = r.checkInTime || r.checkOutTime || r.updatedAt || r.createdAt || r.date;
+      const v = new Date(t).getTime();
+      return Number.isFinite(v) ? v : 0;
+    };
+    return getTime(b) - getTime(a);
+  });
   const pagedAttendance = usePagination(attendanceWithAbsent, attPage, attPageSize);
 
   useEffect(() => {
