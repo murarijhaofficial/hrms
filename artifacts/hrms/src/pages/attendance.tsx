@@ -1032,10 +1032,10 @@ export default function AttendancePage() {
           isEmployee && user?.employeeId
             // Employee only sees themselves
             ? employeesList.filter((e: any) => e.id === user.employeeId).map((e: any) => ({
-                id: e.id, firstName: e.firstName, lastName: e.lastName, role: e.role,
+                id: e.id, firstName: e.firstName, lastName: e.lastName, role: e.role, departmentName: e.departmentName ?? e.department?.name ?? null,
               }))
             : employeesList.map((e: any) => ({
-                id: e.id, firstName: e.firstName, lastName: e.lastName, role: e.role,
+                id: e.id, firstName: e.firstName, lastName: e.lastName, role: e.role, departmentName: e.departmentName ?? e.department?.name ?? null,
               }))
         }
         officeLocations={(officeLocations || []) as any[]}

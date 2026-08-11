@@ -23,6 +23,7 @@ interface Employee {
   firstName: string;
   lastName: string;
   role: string;
+  departmentName?: string | null;
 }
 
 interface AttendanceSettings {
@@ -127,7 +128,9 @@ export function SmartAttendanceModal({
   }, [open]);
 
   const selectedEmp = employees.find((e) => e.id.toString() === selectedEmployee);
-  const isGeoFenceExempt = ["Business Executive", "Team Leader"].includes(selectedEmp?.role ?? "");
+  const isGeoFenceExempt =
+    ["Business Executive", "Team Leader"].includes(selectedEmp?.role ?? "") ||
+    selectedEmp?.departmentName?.trim().toLowerCase() === "sales";
 
   const totalMins = currentTime.getHours() * 60 + currentTime.getMinutes();
   const { status: predictedStatus, color: statusColor } = getStatusFromTime(totalMins, settings);
