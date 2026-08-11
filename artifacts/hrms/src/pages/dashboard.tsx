@@ -4,10 +4,13 @@ import { Redirect } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useGetHrDashboard, useGetTodayAttendance, useGetPendingApprovals, useGetRecentActivity,
+  useListAttendance, getListAttendanceQueryKey,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Users, UserCheck, CalendarOff, Receipt, Clock, Calendar } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { useAuth } from "@/lib/auth-context";
@@ -36,12 +39,18 @@ export default function Dashboard() {
   const isManager = user?.role === "MANAGER" || user?.role === "TEAM_LEADER";
 
   // Admin/HR/SuperAdmin use the HR summary; managers don't need it
+  const [presentDialogOpen, setPresentDialogOpen] = React.useState(false);
+
   const { data: dashboard, isLoading: isLoadingDash } = useGetHrDashboard({
     query: { enabled: !isManager },
   });
   const { data: attendance, isLoading: isLoadingAtt } = useGetTodayAttendance();
   const { data: pending, isLoading: isLoadingPend } = useGetPendingApprovals();
   const { data: activity, isLoading: isLoadingAct } = useGetRecentActivity();
+  const { data: presentTodayList } = useListAttendance(
+    { date: today.toISOString().split("T")[0] },
+    { query: { queryKey: getListAttendanceQueryKey({ date: today.toISOString().split("T")[0] }) } }
+  );
 
   // ── Auto-refresh dashboard every 2 minutes ──────────────────────────────
   const queryClient = useQueryClient();
@@ -68,7 +77,14 @@ export default function Dashboard() {
             <CardContent>
               {isLoadingAtt ? <Skeleton className="h-8 w-20" /> : (
                 <>
-                  <div className="text-2xl font-bold text-success">{attendance?.presentCount || 0}</div>
+                  <button
+                    type="button"
+                    className="text-2xl font-bold text-success text-left hover:underline focus:outline-none"
+                    onClick={() => setPresentDialogOpen(true)}
+                    aria-label="View present employees"
+                  >
+                    {attendance?.presentCount || 0}
+                  </button>
                   <p className="text-xs text-muted-foreground mt-1">{attendance?.lateCount || 0} late</p>
                 </>
               )}
@@ -198,10 +214,18 @@ export default function Dashboard() {
           <CardContent>
             {isLoadingDash ? <Skeleton className="h-8 w-20" /> : (
               <>
-                <div className="text-2xl font-bold text-success" data-testid="text-present-today">{dashboard?.presentToday || 0}</div>
+                <button
+                  type="button"
+                  className="text-2xl font-bold text-success text-left hover:underline focus:outline-none"
+                  onClick={() => setPresentDialogOpen(true)}
+                  aria-label="View present employees"
+                >
+                  {dashboard?.presentToday || 0}
+                </button>
                 <p className="text-xs text-muted-foreground mt-1">
                   {dashboard?.totalEmployees ? Math.round((dashboard.presentToday / dashboard.totalEmployees) * 100) : 0}% attendance
                 </p>
+                <p className="text-xs text-muted-foreground mt-2">Click the present total to view the employee list.</p>
               </>
             )}
           </CardContent>
@@ -432,6 +456,34 @@ export default function Dashboard() {
           </CardContent>
         </Card>
       </div>
+
+      <Dialog open={presentDialogOpen} onOpenChange={setPresentDialogOpen}>
+        <DialogContent className="max-w-md sm:max-w-lg max-h-[70vh] overflow-hidden">
+          <DialogHeader>
+            <DialogTitle>Present Employees</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 pt-2 max-h-[55vh] overflow-y-auto pr-1">
+            {presentTodayList ? (
+              presentTodayList
+                .filter((record: any) => ["Present", "WFH", "Outdoor Duty"].includes(record.status))
+                .map((record: any) => (
+                  <div key={record.id} className="rounded-lg border border-border p-3">
+                    <p className="font-medium">{record.employeeName}</p>
+                    <p className="text-xs text-muted-foreground">{record.status}</p>
+                  </div>
+                ))
+            ) : (
+              <div className="text-sm text-muted-foreground">Loading present employees…</div>
+            )}
+            {presentTodayList && presentTodayList.filter((record: any) => ["Present", "WFH", "Outdoor Duty"].includes(record.status)).length === 0 && (
+              <div className="text-sm text-muted-foreground">No present employees found for today.</div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setPresentDialogOpen(false)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

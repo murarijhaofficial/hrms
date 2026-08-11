@@ -1325,6 +1325,10 @@ components:
         phone: { type: ["string", "null"] }
         role: { type: ["string", "null"] }
         status: { type: ["string", "null"] }
+        employeeId: { type: ["string", "null"] }
+        joiningDate: { type: ["string", "null"] }
+        dateOfBirth: { type: ["string", "null"] }
+        anniversaryDate: { type: ["string", "null"] }
         departmentId: { type: ["integer", "null"] }
         designationId: { type: ["integer", "null"] }
         managerId: { type: ["integer", "null"] }
@@ -1332,6 +1336,7 @@ components:
         ifscCode: { type: ["string", "null"] }
         bankName: { type: ["string", "null"] }
         panNumber: { type: ["string", "null"] }
+        aadharNumber: { type: ["string", "null"] }
         address: { type: ["string", "null"] }
         emergencyContact: { type: ["string", "null"] }
         profilePhoto: { type: ["string", "null"] }
@@ -1345,6 +1350,7 @@ components:
         numberOfChildren: { type: ["integer", "null"] }
         childrenDetails: { type: ["string", "null"] }
         incentives: { type: ["number", "null"] }
+        targetAssign: { type: ["number", "null"] }
         targetAchieved: { type: ["number", "null"] }
         netTakeHomeSalary: { type: ["number", "null"] }
 

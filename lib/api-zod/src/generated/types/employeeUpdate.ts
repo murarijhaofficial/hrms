@@ -20,6 +20,12 @@ export interface EmployeeUpdate {
   /** @nullable */
   status?: string | null;
   /** @nullable */
+  joiningDate?: string | null;
+  /** @nullable */
+  dateOfBirth?: string | null;
+  /** @nullable */
+  anniversaryDate?: string | null;
+  /** @nullable */
   departmentId?: number | null;
   /** @nullable */
   designationId?: number | null;
