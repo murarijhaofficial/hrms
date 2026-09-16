@@ -2,6 +2,7 @@ import { type Request, type Response, type NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
+import { applyRequestCache, cacheUserActive, getCachedUserActive } from "../lib/cache";
 
 // ── Roles — exactly matching hrms-backend ────────────────────────────────────
 export const USER_ROLES = [
@@ -65,18 +66,25 @@ export async function protect(req: Request, res: Response, next: NextFunction): 
   try {
     const decoded = jwt.verify(token, getJwtSecret()) as AuthPayload;
 
-    // Fetch user from DB to make sure they exist and are active
-    const [dbUser] = await db
-      .select({ id: usersTable.id, isActive: usersTable.isActive })
-      .from(usersTable)
-      .where(eq(usersTable.id, decoded.userId));
+    // Keep the active-account guard, with a short Redis cache so a response
+    // cache hit does not still require a PostgreSQL round trip.
+    let isActive = await getCachedUserActive(decoded.userId);
+    if (isActive === null) {
+      const [dbUser] = await db
+        .select({ id: usersTable.id, isActive: usersTable.isActive })
+        .from(usersTable)
+        .where(eq(usersTable.id, decoded.userId));
+      isActive = Boolean(dbUser?.isActive);
+      void cacheUserActive(decoded.userId, isActive);
+    }
 
-    if (!dbUser || !dbUser.isActive) {
+    if (!isActive) {
       res.status(401).json({ message: "User account is disabled or deleted." });
       return;
     }
 
     req.user = decoded;
+    if (await applyRequestCache(req, res)) return;
     next();
   } catch (err) {
     if (err instanceof jwt.TokenExpiredError) {
