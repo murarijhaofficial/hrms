@@ -251,6 +251,11 @@ export async function runMigrations(): Promise<void> {
     "attendance.employee_id and date unique index"
   );
 
+  // Upgrade existing attendance tables as well as fresh installations.
+  await run(`ALTER TABLE attendance ADD COLUMN IF NOT EXISTS check_out_lat REAL`, "attendance.check_out_lat");
+  await run(`ALTER TABLE attendance ADD COLUMN IF NOT EXISTS check_out_lng REAL`, "attendance.check_out_lng");
+  await run(`ALTER TABLE attendance ADD COLUMN IF NOT EXISTS distance_km REAL`, "attendance.distance_km");
+
   await repairEmployeeProfiles();
 
   console.log("[migrate] Done.");

@@ -157,6 +157,11 @@ router.post("/attendance/day-start", protect, async (req, res): Promise<void> =>
     return;
   }
 
+  if (!["SUPER_ADMIN", "ADMIN", "HR"].includes(req.user!.role) && req.user!.employeeId !== parsed.data.employeeId) {
+    res.status(403).json({ error: "You can only mark your own attendance." });
+    return;
+  }
+
   const settings = await getOrCreateSettings();
   const today = new Date().toISOString().split("T")[0];
   const now = new Date();
@@ -253,37 +258,24 @@ router.post("/attendance/day-start", protect, async (req, res): Promise<void> =>
 
   const approvalStatus = requiresApproval ? "Pending" : null;
 
-  const existing = await db
-    .select()
-    .from(attendanceTable)
-    .where(
-      and(
-        eq(attendanceTable.employeeId, parsed.data.employeeId),
-        eq(attendanceTable.date, today)
-      )
-    );
-
-  if (existing.length > 0) {
-    res.status(409).json({
-      error: "Day already started for this employee today. Use Day End to complete the shift.",
-    });
+  const checkInData = {
+    status, checkInTime: now, checkInLat: parsed.data.lat,
+    checkInLng: parsed.data.lng, checkInSelfie: parsed.data.selfieUrl,
+    approvalStatus, remarks: parsed.data.remarks ?? null,
+  };
+  // Upgrade automatic attendance rows without overwriting a real check-in.
+  const [record] = await db.insert(attendanceTable).values({
+    employeeId: parsed.data.employeeId, date: today, ...checkInData,
+  }).onConflictDoUpdate({
+    target: [attendanceTable.employeeId, attendanceTable.date],
+    set: checkInData,
+    setWhere: sql`${attendanceTable.checkInTime} IS NULL AND ${attendanceTable.checkOutTime} IS NULL
+      AND COALESCE(${attendanceTable.eodSubmitted}, false) = false AND ${attendanceTable.status} <> 'On Leave'`,
+  }).returning();
+  if (!record) {
+    res.status(409).json({ error: "Day already started or attendance is recorded as approved leave." });
     return;
   }
-
-  const [record] = await db
-    .insert(attendanceTable)
-    .values({
-      employeeId: parsed.data.employeeId,
-      date: today,
-      status,
-      checkInTime: now,
-      checkInLat: parsed.data.lat ?? undefined,
-      checkInLng: parsed.data.lng ?? undefined,
-      checkInSelfie: parsed.data.selfieUrl,
-      approvalStatus: approvalStatus ?? undefined,
-      remarks: parsed.data.remarks ?? undefined,
-    })
-    .returning();
 
   res.status(201).json({ ...fmtAttendance(record), geoFenceStatus });
 });
@@ -293,6 +285,11 @@ router.post("/attendance/day-end", protect, async (req, res): Promise<void> => {
   const parsed = DayEndBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  if (!["SUPER_ADMIN", "ADMIN", "HR"].includes(req.user!.role) && req.user!.employeeId !== parsed.data.employeeId) {
+    res.status(403).json({ error: "You can only mark your own attendance." });
     return;
   }
 
@@ -311,6 +308,11 @@ router.post("/attendance/day-end", protect, async (req, res): Promise<void> => {
     res.status(404).json({
       error: "No attendance record found for today. Please start your day first.",
     });
+    return;
+  }
+
+  if (!existing[0].checkInTime) {
+    res.status(409).json({ error: "Please start your day before submitting Day End." });
     return;
   }
 
@@ -345,8 +347,13 @@ router.post("/attendance/day-end", protect, async (req, res): Promise<void> => {
       checkOutLng: parsed.data.checkOutLng ?? undefined,
       distanceKm: parsed.data.distanceKm ?? undefined,
     })
-    .where(eq(attendanceTable.id, existing[0].id))
+    .where(and(eq(attendanceTable.id, existing[0].id), sql`${attendanceTable.checkOutTime} IS NULL AND COALESCE(${attendanceTable.eodSubmitted}, false) = false`))
     .returning();
+
+  if (!record) {
+    res.status(409).json({ error: "Day already ended." });
+    return;
+  }
 
   res.json(fmtAttendance(record));
 });

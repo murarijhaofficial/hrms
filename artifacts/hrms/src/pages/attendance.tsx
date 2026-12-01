@@ -244,7 +244,7 @@ export default function AttendancePage() {
 
   const todayAttendanceIds = new Set(
     (attendanceList || [])
-      .filter((record: any) => record.date === currentDate)
+      .filter((record: any) => record.date === currentDate && record.checkInTime)
       .map((record: any) => record.employeeId)
   );
 
@@ -281,7 +281,7 @@ export default function AttendancePage() {
 
   const absentTodayRows = isCurrentMonth
     ? visibleEmployees
-        .filter((employee: any) => !todayAttendanceIds.has(employee.id))
+        .filter((employee: any) => !(attendanceList || []).some((record: any) => record.employeeId === employee.id && record.date === currentDate))
         .map((employee: any) => ({
           id: `absent-${employee.id}-${currentDate}`,
           employeeId: employee.id,

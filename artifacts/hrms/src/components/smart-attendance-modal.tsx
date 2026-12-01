@@ -129,8 +129,7 @@ export function SmartAttendanceModal({
 
   const selectedEmp = employees.find((e) => e.id.toString() === selectedEmployee);
   const isGeoFenceExempt =
-    ["Business Executive", "Team Leader"].includes(selectedEmp?.role ?? "") ||
-    selectedEmp?.departmentName?.trim().toLowerCase() === "sales";
+    selectedEmp?.role === "Business Executive";
 
   const totalMins = currentTime.getHours() * 60 + currentTime.getMinutes();
   const { status: predictedStatus, color: statusColor } = getStatusFromTime(totalMins, settings);

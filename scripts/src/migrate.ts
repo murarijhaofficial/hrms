@@ -255,6 +255,13 @@ async function main() {
     )
   `, "attendance table");
 
+  // Upgrade existing attendance tables as well as fresh installations.
+  await run(`ALTER TABLE attendance ADD COLUMN IF NOT EXISTS check_out_lat REAL`, "attendance.check_out_lat");
+  await run(`ALTER TABLE attendance ADD COLUMN IF NOT EXISTS check_out_lng REAL`, "attendance.check_out_lng");
+  await run(`ALTER TABLE attendance ADD COLUMN IF NOT EXISTS distance_km REAL`, "attendance.distance_km");
+
+
+
   // ── attendance_settings ───────────────────────────────────────────────────
   await run(`
     CREATE TABLE IF NOT EXISTS attendance_settings (
