@@ -5,7 +5,7 @@
  * startup, whether or not the columns/tables already exist.
  */
 
-import { pool } from "@workspace/db";
+import { pool, repairEmployeeProfiles } from "@workspace/db";
 
 async function run(sql: string, label: string): Promise<void> {
   try {
@@ -94,12 +94,40 @@ export async function runMigrations(): Promise<void> {
     "employees.profile_photo"
   );
   await run(
+    `ALTER TABLE employees ADD COLUMN IF NOT EXISTS branch TEXT`,
+    "employees.branch"
+  );
+  await run(
     `ALTER TABLE employees ADD COLUMN IF NOT EXISTS pf_number TEXT`,
     "employees.pf_number"
   );
   await run(
     `ALTER TABLE employees ADD COLUMN IF NOT EXISTS esi_number TEXT`,
     "employees.esi_number"
+  );
+  await run(
+    `ALTER TABLE employees ADD COLUMN IF NOT EXISTS father_name TEXT`,
+    "employees.father_name"
+  );
+  await run(
+    `ALTER TABLE employees ADD COLUMN IF NOT EXISTS mother_name TEXT`,
+    "employees.mother_name"
+  );
+  await run(
+    `ALTER TABLE employees ADD COLUMN IF NOT EXISTS spouse_name TEXT`,
+    "employees.spouse_name"
+  );
+  await run(
+    `ALTER TABLE employees ADD COLUMN IF NOT EXISTS marital_status TEXT`,
+    "employees.marital_status"
+  );
+  await run(
+    `ALTER TABLE employees ADD COLUMN IF NOT EXISTS number_of_children INTEGER`,
+    "employees.number_of_children"
+  );
+  await run(
+    `ALTER TABLE employees ADD COLUMN IF NOT EXISTS children_details TEXT`,
+    "employees.children_details"
   );
   await run(
     `ALTER TABLE employees ADD COLUMN IF NOT EXISTS incentives REAL NOT NULL DEFAULT 0`,
@@ -222,6 +250,8 @@ export async function runMigrations(): Promise<void> {
     `CREATE UNIQUE INDEX IF NOT EXISTS attendance_employee_date_unique_idx ON attendance(employee_id, date)`,
     "attendance.employee_id and date unique index"
   );
+
+  await repairEmployeeProfiles();
 
   console.log("[migrate] Done.");
 }

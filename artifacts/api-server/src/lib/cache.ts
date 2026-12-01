@@ -175,7 +175,7 @@ function tagsForMutation(req: Request): CacheTag[] {
   }
   if (path.startsWith("/api/users")) {
     if (req.method === "DELETE") return ALL_DATA_TAGS;
-    if (req.method === "PATCH") return ["auth", "users"];
+    if (req.method === "PATCH") return ["auth", "users", "employees", "departments", "dashboard"];
     if (req.method === "POST" && path === "/api/users") {
       return ["auth", "users", "employees", "departments", "dashboard"];
     }

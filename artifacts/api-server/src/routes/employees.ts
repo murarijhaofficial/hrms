@@ -196,24 +196,27 @@ router.post(
 
     // targetAssign needs explicit typed column reference so Drizzle maps to target_assign column
     const { targetAssign: insertTargetAssign, ...restInsertData } = insertData as any;
-    const [emp] = await db
-      .insert(employeesTable)
-      .values({ ...restInsertData, targetAssign: insertTargetAssign ?? 0 })
-      .returning();
+    const emailLower = parsed.data.email.trim().toLowerCase();
+    const emp = await db.transaction(async (tx) => {
+      const [createdEmployee] = await tx
+        .insert(employeesTable)
+        .values({ ...restInsertData, targetAssign: insertTargetAssign ?? 0 })
+        .returning();
 
-    // If a user with the same email exists and is not yet linked, auto-link them
-    const emailLower = parsed.data.email.toLowerCase();
-    const userRows = await db
-      .select({ id: usersTable.id, employeeId: usersTable.employeeId })
-      .from(usersTable)
-      .where(eq(usersTable.email, emailLower));
+      const [existingUser] = await tx
+        .select({ id: usersTable.id, employeeId: usersTable.employeeId })
+        .from(usersTable)
+        .where(sql`LOWER(${usersTable.email}) = ${emailLower}`);
 
-    if (userRows.length > 0 && !userRows[0]!.employeeId) {
-      await db
-        .update(usersTable)
-        .set({ employeeId: emp.id })
-        .where(eq(usersTable.id, userRows[0]!.id));
-    }
+      if (existingUser && !existingUser.employeeId) {
+        await tx
+          .update(usersTable)
+          .set({ employeeId: createdEmployee.id })
+          .where(eq(usersTable.id, existingUser.id));
+      }
+
+      return createdEmployee;
+    });
 
     res.status(201).json({
       ...emp,

@@ -31,7 +31,7 @@ export async function generateUserId(role: UserRole): Promise<string> {
   const rows = await db
     .select({ userId: usersTable.userId })
     .from(usersTable)
-    .where(eq(usersTable.role, role));
+    .where(like(usersTable.userId, `${prefix}%`));
 
   const existingIds = new Set(rows.map((row) => row.userId));
   let next = 1;

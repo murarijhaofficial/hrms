@@ -6,6 +6,7 @@ import { eq, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import {
   db,
+  ensureEmployeeProfile,
   usersTable,
   employeesTable,
   departmentsTable,
@@ -21,7 +22,7 @@ import {
   notificationsTable,
 } from "@workspace/db";
 import { protect, authorize, type UserRole, USER_ROLES } from "../middlewares/auth.js";
-import { generateUserId, generateEmployeeId, ROLE_PREFIX } from "../lib/employee-id.js";
+import { generateUserId } from "../lib/employee-id.js";
 
 const router: IRouter = Router();
 
@@ -161,120 +162,34 @@ router.post(
 
       const hash = await bcrypt.hash(password, 10);
 
-      // Insert with retry on user_id unique violation — handles race when two
-      // concurrent requests pick the same generated role-based ID (e.g. ADM1).
-      let user: { id: number; user_id: string; name: string; email: string; role: string; is_active: boolean; created_at: Date } | null = null;
-      const maxAttempts = 10;
-      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+            const { user, employee } = await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(73921001)`);
         const userId = await generateUserId(role as UserRole);
-        console.info(`[POST /users] attempting insert with userId=${userId} (attempt ${attempt})`);
-        // Use ON CONFLICT DO NOTHING so we don't raise an exception on collision
-        const insertResult = await pool.query<{
-          id: number; user_id: string; name: string; email: string; role: string; is_active: boolean; created_at: Date;
-        }>(
-          `INSERT INTO users (user_id, name, email, password, role, is_active)
-           VALUES ($1, $2, $3, $4, $5, true)
-           ON CONFLICT (user_id) DO NOTHING
-           RETURNING id, user_id, name, email, role, is_active, created_at`,
-          [userId, name, emailLower, hash, role]
-        );
-        if (insertResult.rows.length > 0) {
-          user = insertResult.rows[0]!;
-          break;
-        }
-        // otherwise collision happened; loop to try another generated id
-        // small backoff to reduce tight-loop contention
-        await new Promise((r) => setTimeout(r, Math.min(100 * attempt, 1000)));
-      }
-      if (!user) {
-        // Final fallback: generate a more unique user id using prefix + timestamp + random
-        const prefix = ROLE_PREFIX[role as UserRole] ?? "EMP";
-        const fallbackUserId = `${prefix}${Date.now().toString().slice(-5)}${Math.floor(Math.random() * 9000 + 1000)}`;
-        try {
-          const insertResult = await pool.query<{
-            id: number; user_id: string; name: string; email: string;
-            role: string; is_active: boolean; created_at: Date;
-          }>(
-            `INSERT INTO users (user_id, name, email, password, role, is_active)
-             VALUES ($1, $2, $3, $4, $5, true)
-             RETURNING id, user_id, name, email, role, is_active, created_at`,
-            [fallbackUserId, name, emailLower, hash, role]
-          );
-          user = insertResult.rows[0]!;
-        } catch (fallbackErr) {
-          console.error("Failed fallback insert for user_id", { fallbackUserId, err: fallbackErr });
-          throw fallbackErr;
-        }
-      }
-
-      // For non-admin roles, create or link an employee record
-      let linkedEmployeeId: number | null = null;
-      let employeeName: string | null = null;
-
-      if (!ADMIN_ROLES.includes(role as UserRole)) {
-        if (reuseEmployeeId !== null) {
-          // Reuse existing unlinked employee record
-          const empRow = await pool.query<{ id: number; first_name: string; last_name: string }>(
-            `UPDATE employees SET role = $1 WHERE id = $2 RETURNING id, first_name, last_name`,
-            [
-              (bodyEmployeeRole && VALID_EMPLOYEE_DISPLAY_ROLES.includes(bodyEmployeeRole))
-                ? bodyEmployeeRole
-                : (USER_ROLE_TO_EMPLOYEE_ROLE[role] ?? "Desk Employee"),
-              reuseEmployeeId
-            ]
-          );
-          linkedEmployeeId = empRow.rows[0]!.id;
-          employeeName = `${empRow.rows[0]!.first_name} ${empRow.rows[0]!.last_name}`;
-        } else {
-          // Create a new employee record
-          let deptName: string | null = null;
-          if (departmentId) {
-            const deptRow = await pool.query<{ name: string }>(
-              `SELECT name FROM departments WHERE id = $1`,
-              [Number(departmentId)]
-            );
-            deptName = deptRow.rows[0]?.name ?? null;
-          }
-
-          const employeeRole = (bodyEmployeeRole && VALID_EMPLOYEE_DISPLAY_ROLES.includes(bodyEmployeeRole))
-            ? bodyEmployeeRole
-            : (USER_ROLE_TO_EMPLOYEE_ROLE[role] ?? "Desk Employee");
-          const empId = await generateEmployeeId(employeeRole, deptName);
-
-          const nameParts = name.trim().split(" ");
-          const firstName = nameParts[0] ?? name;
-          const lastName = nameParts.slice(1).join(" ") || firstName;
-          const today = new Date().toISOString().split("T")[0]!;
-
-          const empInsert = await pool.query<{ id: number; first_name: string; last_name: string }>(
-            `INSERT INTO employees (employee_id, first_name, last_name, email, phone, role, status, joining_date, department_id)
-             VALUES ($1, $2, $3, $4, $5, $6, 'active', $7, $8)
-             RETURNING id, first_name, last_name`,
-            [empId, firstName, lastName, emailLower, (phone ?? "").trim(),
-             employeeRole, today, departmentId ? Number(departmentId) : null]
-          );
-          linkedEmployeeId = empInsert.rows[0]!.id;
-          employeeName = `${empInsert.rows[0]!.first_name} ${empInsert.rows[0]!.last_name}`;
-        }
-
-        // Link employee to the new user
-        await pool.query(
-          `UPDATE users SET employee_id = $1 WHERE id = $2`,
-          [linkedEmployeeId, user.id]
-        );
-      }
+        const [user] = await tx.insert(usersTable).values({
+          userId, name: name.trim(), email: emailLower, password: hash, role, isActive: true,
+        }).returning();
+        const employee = await ensureEmployeeProfile(tx, user!.id, {
+          employeeRole: VALID_EMPLOYEE_DISPLAY_ROLES.includes(bodyEmployeeRole)
+            ? bodyEmployeeRole : USER_ROLE_TO_EMPLOYEE_ROLE[role],
+          departmentId: departmentId ? Number(departmentId) : null,
+          phone,
+        });
+        return { user: user!, employee };
+      });
+      const linkedEmployeeId = employee?.id ?? null;
+      const employeeName = employee ? `${employee.firstName} ${employee.lastName}`.trim() : null;
 
       res.status(201).json({
         id: user.id,
-        userId: user.user_id,
+        userId: user.userId,
         name: user.name,
         email: user.email,
         role: user.role,
-        isActive: user.is_active,
+        isActive: user.isActive,
         employeeId: linkedEmployeeId,
         employeeName,
         lastLoginAt: null,
-        createdAt: user.created_at.toISOString(),
+        createdAt: user.createdAt.toISOString(),
       });
     } catch (err: unknown) {
       const message = (err as any)?.message ?? "Internal server error";
@@ -334,13 +249,19 @@ router.patch(
         res.status(400).json({ message: "Nothing to update. Provide isActive or role." }); return;
       }
 
-      const [user] = await db
-        .update(usersTable).set(updateData).where(eq(usersTable.id, id))
-        .returning({
+      if (callerRole === "HR" && ADMIN_ROLES.includes(role as UserRole)) {
+        res.status(403).json({ message: "HR cannot assign Admin or Super Admin roles" }); return;
+      }
+      const user = await db.transaction(async (tx) => {
+        await tx.update(usersTable).set(updateData).where(eq(usersTable.id, id));
+        await ensureEmployeeProfile(tx, id);
+        const [updated] = await tx.select({
           id: usersTable.id, userId: usersTable.userId, name: usersTable.name,
           email: usersTable.email, role: usersTable.role, isActive: usersTable.isActive,
           employeeId: usersTable.employeeId, createdAt: usersTable.createdAt,
-        });
+        }).from(usersTable).where(eq(usersTable.id, id));
+        return updated;
+      });
 
       if (!user) { res.status(404).json({ message: "User not found" }); return; }
 

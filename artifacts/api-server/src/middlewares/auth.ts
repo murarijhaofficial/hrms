@@ -2,7 +2,7 @@ import { type Request, type Response, type NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { applyRequestCache, cacheUserActive, getCachedUserActive } from "../lib/cache";
+import { applyRequestCache } from "../lib/cache";
 
 // ── Roles — exactly matching hrms-backend ────────────────────────────────────
 export const USER_ROLES = [
@@ -66,16 +66,14 @@ export async function protect(req: Request, res: Response, next: NextFunction): 
   try {
     const decoded = jwt.verify(token, getJwtSecret()) as AuthPayload;
 
-    // Keep the active-account guard, with a short Redis cache so a response
-    // cache hit does not still require a PostgreSQL round trip.
-    let isActive = await getCachedUserActive(decoded.userId);
-    if (isActive === null) {
-      const [dbUser] = await db
-        .select({ id: usersTable.id, isActive: usersTable.isActive })
-        .from(usersTable)
-        .where(eq(usersTable.id, decoded.userId));
-      isActive = Boolean(dbUser?.isActive);
-      void cacheUserActive(decoded.userId, isActive);
+    // Read current links and role: a JWT may predate profile repair or a role change.
+    const [dbUser] = await db.select({
+      isActive: usersTable.isActive, employeeId: usersTable.employeeId, role: usersTable.role,
+    }).from(usersTable).where(eq(usersTable.id, decoded.userId));
+    const isActive = Boolean(dbUser?.isActive);
+    if (dbUser) {
+      decoded.employeeId = dbUser.employeeId;
+      decoded.role = dbUser.role as UserRole;
     }
 
     if (!isActive) {

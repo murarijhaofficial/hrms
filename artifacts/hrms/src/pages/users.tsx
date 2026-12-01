@@ -166,6 +166,7 @@ export default function UsersPage() {
     },
     onSuccess: (_, vars) => {
       queryClient.invalidateQueries({ queryKey: USERS_KEY });
+      queryClient.invalidateQueries({ queryKey: ["/api/employees"] });
       toast({ title: vars.isActive ? "User activated" : "User deactivated" });
     },
     onError: (err: any) =>

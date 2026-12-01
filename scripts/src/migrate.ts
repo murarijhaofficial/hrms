@@ -193,9 +193,39 @@ async function main() {
       address           TEXT,
       emergency_contact TEXT,
       profile_photo     TEXT,
+      branch            TEXT,
+      date_of_birth     DATE,
+      anniversary_date  DATE,
+      pf_number         TEXT,
+      esi_number        TEXT,
+      father_name       TEXT,
+      mother_name       TEXT,
+      spouse_name       TEXT,
+      marital_status    TEXT,
+      number_of_children INTEGER,
+      children_details  TEXT,
+      incentives        REAL NOT NULL DEFAULT 0,
+      target_assign     REAL NOT NULL DEFAULT 0,
+      target_achieved   REAL NOT NULL DEFAULT 0,
+      net_take_home_salary REAL NOT NULL DEFAULT 0,
       created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `, "employees table");
+  await run(`ALTER TABLE employees ADD COLUMN IF NOT EXISTS branch TEXT`, "employees.branch");
+  await run(`ALTER TABLE employees ADD COLUMN IF NOT EXISTS date_of_birth DATE`, "employees.date_of_birth");
+  await run(`ALTER TABLE employees ADD COLUMN IF NOT EXISTS anniversary_date DATE`, "employees.anniversary_date");
+  await run(`ALTER TABLE employees ADD COLUMN IF NOT EXISTS pf_number TEXT`, "employees.pf_number");
+  await run(`ALTER TABLE employees ADD COLUMN IF NOT EXISTS esi_number TEXT`, "employees.esi_number");
+  await run(`ALTER TABLE employees ADD COLUMN IF NOT EXISTS father_name TEXT`, "employees.father_name");
+  await run(`ALTER TABLE employees ADD COLUMN IF NOT EXISTS mother_name TEXT`, "employees.mother_name");
+  await run(`ALTER TABLE employees ADD COLUMN IF NOT EXISTS spouse_name TEXT`, "employees.spouse_name");
+  await run(`ALTER TABLE employees ADD COLUMN IF NOT EXISTS marital_status TEXT`, "employees.marital_status");
+  await run(`ALTER TABLE employees ADD COLUMN IF NOT EXISTS number_of_children INTEGER`, "employees.number_of_children");
+  await run(`ALTER TABLE employees ADD COLUMN IF NOT EXISTS children_details TEXT`, "employees.children_details");
+  await run(`ALTER TABLE employees ADD COLUMN IF NOT EXISTS incentives REAL NOT NULL DEFAULT 0`, "employees.incentives");
+  await run(`ALTER TABLE employees ADD COLUMN IF NOT EXISTS target_assign REAL NOT NULL DEFAULT 0`, "employees.target_assign");
+  await run(`ALTER TABLE employees ADD COLUMN IF NOT EXISTS target_achieved REAL NOT NULL DEFAULT 0`, "employees.target_achieved");
+  await run(`ALTER TABLE employees ADD COLUMN IF NOT EXISTS net_take_home_salary REAL NOT NULL DEFAULT 0`, "employees.net_take_home_salary");
 
   // ── attendance ────────────────────────────────────────────────────────────
   await run(`

@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
-import { db, usersTable, employeesTable, pool } from "@workspace/db";
+import { db, usersTable, employeesTable, pool, ensureEmployeeProfile } from "@workspace/db";
 import { protect, authorize, signToken, type UserRole, USER_ROLES } from "../middlewares/auth.js";
 import { generateUserId, ROLE_PREFIX } from "../lib/employee-id.js";
 import { z } from "zod";
@@ -41,55 +41,16 @@ router.post("/auth/register", protect, authorize("SUPER_ADMIN", "ADMIN"), async 
     // Hash password (10 rounds matching hrms-backend)
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Insert with retry using ON CONFLICT DO NOTHING to avoid exceptions
-    let user: any = null;
-    const maxAttempts = 10;
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        const user = await db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(73921001)`);
       const userId = await generateUserId(role as UserRole);
-      console.info(`[POST /auth/register] attempting insert with userId=${userId} (attempt ${attempt})`);
-      const insertResult = await pool.query<{
-        id: number; user_id: string; name: string; email: string; role: string; is_active: boolean; created_at: Date;
-      }>(
-        `INSERT INTO users (user_id, name, email, password, role, is_active)
-         VALUES ($1, $2, $3, $4, $5, true)
-         ON CONFLICT (user_id) DO NOTHING
-         RETURNING id, user_id, name, email, role, is_active, created_at`,
-        [userId, name, email.toLowerCase(), hashedPassword, role]
-      );
-      if (insertResult.rows.length > 0) {
-        user = insertResult.rows[0];
-        break;
-      }
-      await new Promise((r) => setTimeout(r, Math.min(100 * attempt, 1000)));
-    }
-    if (!user) {
-      // Final fallback: generate a more unique user id using prefix + timestamp + random
-      const prefix = ROLE_PREFIX[role as UserRole] ?? "EMP";
-      const fallbackUserId = `${prefix}${Date.now().toString().slice(-5)}${Math.floor(Math.random() * 9000 + 1000)}`;
-      try {
-        const [u] = await db
-          .insert(usersTable)
-          .values({
-            userId: fallbackUserId,
-            name,
-            email: email.toLowerCase(),
-            password: hashedPassword,
-            role: role as UserRole,
-            isActive: true,
-          })
-          .returning({
-            id: usersTable.id,
-            userId: usersTable.userId,
-            name: usersTable.name,
-            email: usersTable.email,
-            role: usersTable.role,
-          });
-        user = u;
-      } catch (fallbackErr) {
-        console.error("Failed fallback insert for user_id", { fallbackUserId, err: fallbackErr });
-        throw fallbackErr;
-      }
-    }
+      const [created] = await tx.insert(usersTable).values({
+        userId, name: name.trim(), email: email.trim().toLowerCase(),
+        password: hashedPassword, role, isActive: true,
+      }).returning();
+      const employee = await ensureEmployeeProfile(tx, created!.id);
+      return { ...created!, employeeId: employee?.id ?? null };
+    });
 
     res.status(201).json({
       message: "User registered successfully",
@@ -99,6 +60,7 @@ router.post("/auth/register", protect, authorize("SUPER_ADMIN", "ADMIN"), async 
         name: user.name,
         email: user.email,
         role: user.role,
+        employeeId: user.employeeId,
       },
     });
   } catch (err: unknown) {
