@@ -33,12 +33,12 @@ export default function LoginPage() {
         {/* Logo / Brand */}
         <div className="text-center space-y-2">
           <img
-            src="/AllViewHRM.png"
-            alt="AllView HRM Logo"
+            src="/Khushiilogo.png"
+            alt="Khushii Developer HRM Logo"
             className="mx-auto h-20 w-auto object-contain mb-4"
           />
           <h1 className="text-3xl font-bold tracking-tight">HRMS Pro</h1>
-          <p className="text-muted-foreground text-sm">ALLVIEW INDIA</p>
+          <p className="text-muted-foreground text-sm">Khushii Developer</p>
         </div>
 
         <Card>

@@ -1,7 +1,17 @@
-import "dotenv/config";
-import app from "./app";
-import { logger } from "./lib/logger";
-import { runMigrations } from "./lib/migrate.js";
+import { config } from "dotenv";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// Load workspace settings first, then API-specific fallbacks, before initializing the DB pool.
+const envDir = dirname(fileURLToPath(import.meta.url));
+config({ path: resolve(envDir, "../../../.env") });
+config({ path: resolve(envDir, "../.env") });
+
+const [{ default: app }, { logger }, { runMigrations }] = await Promise.all([
+  import("./app.js"),
+  import("./lib/logger.js"),
+  import("./lib/migrate.js"),
+]);
 
 const rawPort = process.env["PORT"];
 

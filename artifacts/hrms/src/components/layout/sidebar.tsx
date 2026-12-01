@@ -168,8 +168,8 @@ export function Sidebar({ onClose }: SidebarProps) {
       <div className="flex h-14 items-center justify-between border-b px-4">
         <div className="flex items-center gap-2 font-bold text-lg text-primary tracking-tight">
           <img
-            src="/AllViewHRM.png"
-            alt="AllView HRM Logo"
+            src="/Khushiilogo.png"
+            alt="Khushii Developer HRM Logo"
             className="h-8 w-auto object-contain"
           />
           HRMS Pro
