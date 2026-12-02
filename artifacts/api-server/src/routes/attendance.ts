@@ -20,6 +20,7 @@ import {
 } from "@workspace/api-zod";
 import { protect, authorize } from "../middlewares/auth.js";
 import { syncAbsentAttendance } from "../lib/attendance-sync.js";
+import { attendanceDate, deskClosingTime, effectiveCheckout } from "../lib/attendance-time.js";
 
 const router: IRouter = Router();
 
@@ -163,9 +164,11 @@ router.post("/attendance/day-start", protect, async (req, res): Promise<void> =>
   }
 
   const settings = await getOrCreateSettings();
-  const today = new Date().toISOString().split("T")[0];
+  const today = attendanceDate();
   const now = new Date();
-  const totalMins = now.getHours() * 60 + now.getMinutes();
+  const indiaTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
+  const [hour, minute] = indiaTime.split(":").map(Number);
+  const totalMins = hour * 60 + minute;
 
   // Compute time-based status using configurable rules
   let status = "Present";
@@ -199,6 +202,11 @@ router.post("/attendance/day-start", protect, async (req, res): Promise<void> =>
 
   if (!employee) {
     res.status(404).json({ error: "Employee not found." });
+    return;
+  }
+
+  if (employee.role === "Desk Employee" && now >= deskClosingTime(today)) {
+    res.status(400).json({ error: "Desk Employee attendance closes at 6:30 PM IST. Day Start is no longer available today." });
     return;
   }
 
@@ -293,7 +301,8 @@ router.post("/attendance/day-end", protect, async (req, res): Promise<void> => {
     return;
   }
 
-  const today = new Date().toISOString().split("T")[0];
+  const now = new Date();
+  const today = attendanceDate(now);
   const existing = await db
     .select()
     .from(attendanceTable)
@@ -325,7 +334,13 @@ router.post("/attendance/day-end", protect, async (req, res): Promise<void> => {
   }
 
   const checkIn = existing[0].checkInTime;
-  const checkOut = new Date();
+  const [employee] = await db.select({ role: employeesTable.role }).from(employeesTable)
+    .where(eq(employeesTable.id, parsed.data.employeeId));
+  if (!employee) {
+    res.status(404).json({ error: "Employee not found." });
+    return;
+  }
+  const checkOut = existing[0].checkOutTime ?? effectiveCheckout(employee.role, existing[0].date, now);
   const workingHours = checkIn
     ? (checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60)
     : 0;
@@ -334,7 +349,7 @@ router.post("/attendance/day-end", protect, async (req, res): Promise<void> => {
     .update(attendanceTable)
     .set({
       checkOutTime: checkOut,
-      workingHours: Math.round(workingHours * 100) / 100,
+      workingHours: Math.max(0, Math.round(workingHours * 100) / 100),
       eodSubmitted: true,
       eodVisits: parsed.data.eodVisits,
       eodKm: parsed.data.eodKm,
@@ -347,7 +362,7 @@ router.post("/attendance/day-end", protect, async (req, res): Promise<void> => {
       checkOutLng: parsed.data.checkOutLng ?? undefined,
       distanceKm: parsed.data.distanceKm ?? undefined,
     })
-    .where(and(eq(attendanceTable.id, existing[0].id), sql`${attendanceTable.checkOutTime} IS NULL AND COALESCE(${attendanceTable.eodSubmitted}, false) = false`))
+    .where(and(eq(attendanceTable.id, existing[0].id), sql`COALESCE(${attendanceTable.eodSubmitted}, false) = false`))
     .returning();
 
   if (!record) {
@@ -437,7 +452,7 @@ router.get("/attendance/summary", protect, async (req, res): Promise<void> => {
     await syncAbsentAttendance();
   }
 
-  const month = query.data.month ?? new Date().toISOString().slice(0, 7);
+  const month = query.data.month ?? attendanceDate().slice(0, 7);
 
   const rows = await db
     .select()
@@ -474,7 +489,7 @@ router.get("/attendance/summary", protect, async (req, res): Promise<void> => {
 // ── Today's Attendance ─────────────────────────────────
 router.get("/attendance/today", protect, async (req, res): Promise<void> => {
   await syncAbsentAttendance();
-  const today = new Date().toISOString().split("T")[0];
+  const today = attendanceDate();
 
   const isManager = req.user?.role === "MANAGER" || req.user?.role === "TEAM_LEADER";
   const managerId = req.user?.employeeId ?? null;
@@ -629,7 +644,7 @@ router.post("/tracking/location", protect, async (req, res): Promise<void> => {
 });
 
 router.get("/tracking/live", protect, async (_req, res): Promise<void> => {
-  const today = new Date().toISOString().split("T")[0]!;
+  const today = attendanceDate();
 
   // First try location_tracks (real-time GPS pings)
   const recentLocations = await db.execute(sql`
@@ -719,7 +734,7 @@ router.get("/tracking/live", protect, async (_req, res): Promise<void> => {
 
 router.get("/tracking/travel-summary", protect, async (req, res): Promise<void> => {
   const date =
-    (req.query.date as string) ?? new Date().toISOString().split("T")[0];
+    (req.query.date as string) ?? attendanceDate();
   const employeeId = req.query.employeeId
     ? parseInt(req.query.employeeId as string, 10)
     : null;

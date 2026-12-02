@@ -1,4 +1,5 @@
 import { db, attendanceTable, employeesTable, leavesTable, holidaysTable } from "@workspace/db";
+import { attendanceDate } from "./attendance-time.js";
 import { eq, and } from "drizzle-orm";
 
 function parseDateStr(str: string): Date {
@@ -32,7 +33,7 @@ export async function syncAbsentAttendance(employeeId?: number): Promise<void> {
     employees = await db.select().from(employeesTable).where(eq(employeesTable.status, "active"));
   }
 
-  const today = new Date();
+  const today = parseDateStr(attendanceDate());
   const todayStr = formatDate(today);
   const yesterday = addDays(today, -1);
   const yesterdayStr = formatDate(yesterday);

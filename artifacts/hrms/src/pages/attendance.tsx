@@ -1054,6 +1054,7 @@ export default function AttendancePage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>End of Day Report</DialogTitle>
+            <p className="text-sm text-muted-foreground">Desk Employee attendance closes automatically at 6:30 PM IST. Ending earlier records the actual time. You can still submit your report after automatic checkout.</p>
           </DialogHeader>
           <div className="space-y-4 py-4">
             {/* Employee selector — hidden for employees and managers (auto-filled with own ID) */}

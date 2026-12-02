@@ -152,7 +152,7 @@ async function lookupFor(req: Request): Promise<CacheLookup | null> {
   };
 }
 
-async function invalidate(tags: CacheTag[]): Promise<void> {
+export async function invalidate(tags: CacheTag[]): Promise<void> {
   const uniqueTags = [...new Set(tags)];
   await runRedis(async (redis) => {
     const transaction = redis.multi();

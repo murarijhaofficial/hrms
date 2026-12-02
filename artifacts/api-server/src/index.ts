@@ -7,10 +7,11 @@ const envDir = dirname(fileURLToPath(import.meta.url));
 config({ path: resolve(envDir, "../../../.env") });
 config({ path: resolve(envDir, "../.env") });
 
-const [{ default: app }, { logger }, { runMigrations }] = await Promise.all([
+const [{ default: app }, { logger }, { runMigrations }, { startDeskAttendanceCloser }] = await Promise.all([
   import("./app.js"),
   import("./lib/logger.js"),
   import("./lib/migrate.js"),
+  import("./lib/desk-attendance.js"),
 ]);
 
 const rawPort = process.env["PORT"];
@@ -28,6 +29,7 @@ if (Number.isNaN(port) || port <= 0) {
 // Run DB migrations before accepting requests
 runMigrations()
   .then(() => {
+    startDeskAttendanceCloser();
     app.listen(port, (err) => {
       if (err) {
         logger.error({ err }, "Error listening on port");
